@@ -54,26 +54,55 @@ const NOTHING_COPY: Record<
   },
 };
 
-export function Results({
-  analysis,
+const MIN_SEC = 5 * 60;
+const MAX_SEC = 7 * 60;
+
+/** What the ring says about the length, in words. */
+function describeLength(seconds: number) {
+  if (seconds < MIN_SEC) return "A warm-up. A full Toastmasters speech starts at 5 minutes.";
+  if (seconds <= MAX_SEC) return "Right on time: a Toastmasters speech runs 5 to 7 minutes.";
+  return "Over time. A Toastmasters speech ends at 7 minutes.";
+}
+
+/** Stands next to the ring. */
+export function ResultsIntro({
+  seconds,
   children,
 }: {
-  analysis: Analysis;
-  /** The player row, right under the heading. */
+  seconds: number;
+  /** Actions for this take. */
   children: React.ReactNode;
 }) {
   return (
-    <section className="is-revealed mx-auto w-full max-w-[1100px]">
+    <div className="results-intro is-revealed flex flex-col items-center text-center md:items-start md:text-left">
       <h2
-        className="mb-10 text-center font-display text-page-title font-semibold tracking-[-1.5px] text-balance md:mb-12"
+        className="font-display text-page-title font-semibold tracking-[-1.5px] text-balance"
         data-reveal-child
-        data-stagger-index="0"
+        style={{ "--step": 0 } as React.CSSProperties}
       >
         The honest playback
       </h2>
+      <p
+        className="mt-4 max-w-[400px] text-paragraph-large text-balance text-foreground/80"
+        data-reveal-child
+        style={{ "--step": 1 } as React.CSSProperties}
+      >
+        {describeLength(seconds)}
+      </p>
+      <div
+        className="mt-8 flex flex-wrap justify-center gap-sm md:justify-start"
+        data-reveal-child
+        style={{ "--step": 2 } as React.CSSProperties}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
 
-      <div className="mb-8">{children}</div>
-
+export function Results({ analysis }: { analysis: Analysis }) {
+  return (
+    <section className="is-revealed mx-auto w-full max-w-[1100px]">
       {analysis.outcome === "ok" ? (
         <Findings analysis={analysis} />
       ) : (
@@ -149,7 +178,7 @@ function Findings({ analysis }: { analysis: Analysis }) {
       {total > 0 && (
         <ul
           aria-label="Filler words, most frequent first"
-          className="mb-8 flex flex-wrap justify-center gap-md"
+          className="mb-8 flex flex-wrap justify-center gap-md md:justify-start"
           data-reveal-child
           data-stagger-index="5"
         >
@@ -165,7 +194,7 @@ function Findings({ analysis }: { analysis: Analysis }) {
       )}
 
       <div className="pt-16" data-reveal-child data-stagger-index="6">
-        <h3 className="mb-8 text-center font-display text-heading-2 font-semibold tracking-[-1px]">
+        <h3 className="mb-8 text-center font-display text-heading-2 md:text-left font-semibold tracking-[-1px]">
           What we heard
         </h3>
         <Transcript analysis={analysis} />

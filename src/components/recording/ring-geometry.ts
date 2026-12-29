@@ -11,6 +11,10 @@ const OUTER_R = 164;
 const INNER_R = 110.5;
 const CORNER_R = 12;
 
+/** Middle of the band the dither fills, where the playhead travels. */
+export const BAND_R = (OUTER_R + INNER_R) / 2;
+export const BAND_WIDTH = OUTER_R - INNER_R;
+
 const DOT_ARC_R = 185;
 const LABEL_R = 210;
 const ARC_DOT_COUNT = 32; // same ~3.2° pitch as Figma, on the shorter arc; even, so one lands on 6m
@@ -38,6 +42,8 @@ const DITHER_DOT_R = 1;
 /** Dots grow from 0 to full size across this many degrees behind the edge. */
 const EDGE_DEG = 7;
 const DOT_ALPHA = 0.8;
+/** During playback, dots the playhead hasn't reached yet. */
+const UPCOMING_ALPHA = 0.3;
 
 const round = (n: number) => Math.round(n * 1000) / 1000; // stable SSR/client markup
 
@@ -102,6 +108,23 @@ export function sweepAngle(sec: number) {
   return zone.start + (sec - zone.fromSec) * DEG_PER_SEC;
 }
 
+/** Like `sweepAngle`, but always on a segment. */
+export function clampedAngle(sec: number) {
+  return Math.min(Math.max(sweepAngle(sec), ZONES[0].start), ZONES[2].end);
+}
+
+/** The time a point on the ring stands for. Gaps count as the end of their segment. */
+export function timeAtAngle(deg: number) {
+  const zone = ZONES.find((z, i) => deg < (ZONES[i + 1]?.start ?? Infinity)) ?? ZONES[2];
+  return Math.min(Math.max(zone.fromSec + (deg - zone.start) / DEG_PER_SEC, 0), zone.toSec);
+}
+
+export function bandArc(start: number, end: number) {
+  const from = polar(BAND_R, start);
+  const to = polar(BAND_R, end);
+  return `M ${from.x} ${from.y} A ${BAND_R} ${BAND_R} 0 ${end - start > 180 ? 1 : 0} 1 ${to.x} ${to.y}`;
+}
+
 const DITHER = (() => {
   const dots: { x: number; y: number; deg: number }[] = [];
   const half = Math.ceil(OUTER_R / DITHER_PITCH) * DITHER_PITCH;
@@ -123,7 +146,9 @@ export function drawProgress(
   ctx: CanvasRenderingContext2D,
   sweep: number,
   color: string,
-  segments: Path2D
+  segments: Path2D,
+  /** Angle of the playhead while the take plays; dots after it are fainter. */
+  played = Infinity
 ) {
   const { width } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -138,8 +163,15 @@ export function drawProgress(
 
   ctx.globalAlpha = DOT_ALPHA;
   ctx.beginPath();
+  let upcoming = false;
   for (const dot of DITHER) {
     if (dot.deg >= sweep) break;
+    if (!upcoming && dot.deg > played) {
+      upcoming = true;
+      ctx.fill();
+      ctx.globalAlpha = UPCOMING_ALPHA;
+      ctx.beginPath();
+    }
     const t = Math.min(1, (sweep - dot.deg) / EDGE_DEG);
     const r = DITHER_DOT_R * (1 - (1 - t) ** 2);
     ctx.moveTo(dot.x + r, dot.y);

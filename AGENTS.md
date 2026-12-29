@@ -113,8 +113,10 @@ landing  ──(hit record)──►  recording  ──(hit stop)──►  resu
 
 - **landing** — hero, value props, big "hit record" CTA. Functions as the breath moment.
 - **recording** — timer ring, voice modulation visual, pause/stop/restart controls.
-- **results** — the ring fades out once the analysis is done and a scrolling page takes over: "The honest playback", a dark player, the page's visual anchor (the take as rounded bars, with 5/6/7m marks once reached) in line with "Save" (a WAV, since QuickTime can't open Chrome's WebM) and "Record another", then the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, and the transcript with fillers highlighted in an outlined block. No "done" message and no modal: the results are the message. The landing page's dots fade down the page, and its header blur, bottom blur and footer return. "Back to home" sits at the end; the logo goes home too. The logo works everywhere: it scrolls up on the landing page and asks before discarding a running take.
-- **between recording and results** — controls leave, the ring rewinds and scans through the take again (`useScan`), and the dots replay the take's own loudness. No buttons at first; "Listen back" and "Record another" appear after 6 seconds. When done, the ring finishes its lap, shrinks away, and the player unrolls where it went.
+- **results** — the same ring, now a player. It glides from the centre to the left of "The honest playback", a sentence about the length, "Save" (a WAV, since QuickTime can't open Chrome's WebM) and "Record another". Below: the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, the transcript with fillers highlighted in an outlined full-width block, "Back to home" and the footer. No "done" message and no modal: the results are the message. The logo works everywhere: it scrolls up on the landing page and asks before discarding a running take.
+- **between recording and results** — controls leave, the ring rewinds and scans through the take again (`useScan`), and the dots replay the take's own loudness. No buttons at first; "Listen back" and "Record another" appear after 6 seconds. When done, the ring finishes its lap and moves into place (FLIP in `recording-stage.tsx`).
+
+An earlier version with a dark waveform bar instead of the ring lives on the `option-player-bar` branch.
 
 **Mic permission:** browser prompts on first hit-record. If denied, the landing page surfaces a denied state inline (no separate route, no separate screen). The user can retry from there.
 
@@ -132,7 +134,8 @@ The circular timer is present across all three states (landing, recording, resul
 
 - **Behavior:** counts up from `00:00`, visible from the start. Milestone marks at **5:00 / 6:00 / 7:00** are visible from frame one (not progressively revealed). Format `MM:SS` for v1; sub-second precision is a polish-pass decision.
 - **Milestone semantics:** 5min = minimum acceptable, 6min = ideal, 7min = hard ceiling. **Monochrome only**, no green / yellow / red. All milestone dots, large and small, are grey until reached and dark after. Reaching a milestone makes its marker spring up and stay slightly larger; nothing else moves.
-- **States:** idle (paused, no animation), recording (active), results (frozen at final time).
+- **States:** idle (paused, no animation), recording (active), results (plays the take back).
+- **Playback** (`src/components/results/ring-playback.tsx`): the recorded dots stay; a small circle travels through them, swelling slightly with the voice. Click the dots or drag the circle to jump. Same scale and marks as while recording: never rescale to the take, so a short take is honestly short.
 - **Implementation note:** `src/components/recording/`. Track, markers and labels are SVG; the dithered progress is a canvas whose dot grid stays still while dots grow in behind the edge. Segment lengths are proportional to time, so the edge moves at constant speed (Figma still draws the last two longer).
 - **Restyled** from the earlier prototype — see Figma file (user provides the node when building).
 

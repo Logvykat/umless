@@ -533,11 +533,42 @@
   min-height: 100svh;
   padding-top: var(--space-raw-24);
 }
-/* The ring shrinks up to where the player is about to unroll. */
-.stage-screen.is-away { opacity: 0; }
 
-/* As faint as the recording screen at rest: this page is for reading. */
-.results-dots { opacity: 0.35; }
+/* Results: the ring settles beside the heading. RecordingStage animates the move. */
+.results-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-raw-8);
+  max-width: 1100px;
+  margin-inline: auto;
+  padding: var(--space-raw-28) 0 var(--space-raw-12);
+}
+.results-hero .timer-ring { width: min(360px, calc(100vw - 48px)); }
+@media (min-width: 768px) {
+  .results-hero {
+    flex-direction: row;
+    gap: var(--space-raw-16);
+    padding-top: var(--space-raw-36);
+  }
+  .results-hero .timer-ring { width: 400px; }
+}
+
+/* The words wait until the ring has moved out of their way. */
+.results-intro.is-revealed [data-reveal-child] { animation-delay: calc(550ms + var(--step) * 80ms); }
+
+/* The voice dots scroll away with the results, thinning out toward the cards. */
+.stage-dots { height: 100svh; }
+.stage-dots.is-fading {
+  mask-image: linear-gradient(to bottom, black 40%, transparent 95%);
+}
+
+/* Time above, play button below, both inside the ring. */
+.timer-ring-time.is-raised { transform: translateY(-28px); }
+.ring-playback-button { transform: translate(-50%, 12px); }
+.ring-playback-track > * { pointer-events: auto; cursor: pointer; touch-action: none; }
+.ring-playback-track > path { pointer-events: stroke; }
+.ring-playback input:focus-visible ~ svg .playhead { stroke: var(--ring); }
 
 .timer-ring {
   /* 440px as designed; shrinks for phones and short windows. */
@@ -567,11 +598,8 @@
 @keyframes stage-ring-in {
   from { opacity: 0; transform: scale(0.92); filter: blur(12px); }
 }
-@keyframes player-unroll {
-  from {
-    clip-path: inset(0 calc(100% - var(--unroll-from) - 40px) 0 calc(var(--unroll-from) - 40px) round 40px);
-  }
-  to { clip-path: inset(0 0 round 40px); }
+@keyframes ring-playback-in {
+  from { opacity: 0; }
 }
 @keyframes reveal-from-below {
   from { opacity: 0; transform: translateY(12px); }
@@ -623,19 +651,8 @@
     transform: translateY(12px);
     transition-delay: 0ms;
   }
-  .stage-screen {
-    transition: opacity 350ms ease-in, transform 450ms cubic-bezier(0.5, 0, 0.8, 0.4); /* SWAP_MS */
-  }
-  .stage-screen.is-away { transform: translateY(-20svh) scale(0.18); }
-  .stage-screen.is-away .control-group { opacity: 0; transition: opacity 150ms ease-out; }
-  /* Opens from the middle of the page, where the ring went. */
-  .player-unroll {
-    --unroll-from: 50%;
-    animation: player-unroll 800ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-  @media (min-width: 768px) {
-    .player-unroll { --unroll-from: 73%; } /* two buttons share its row */
-  }
+  .timer-ring-time { transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .ring-playback { animation: ring-playback-in 500ms ease-out 500ms backwards; }
   .milestone-marker {
     /* overshoots, then settles */
     transition: transform 700ms cubic-bezier(0.34, 3.2, 0.5, 1), opacity 300ms ease-out;
