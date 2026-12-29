@@ -9,8 +9,11 @@ const MAX_PIECE_SEC = 28;
 const CUT_SEARCH_SEC = 6;
 
 /** Decodes a recording. Resampling comes free with the context's sample rate. */
-export async function decodeSpeech(audio: Blob): Promise<Float32Array> {
-  const context = new OfflineAudioContext(1, 1, SAMPLE_RATE);
+export async function decodeSpeech(
+  audio: Blob,
+  sampleRate = SAMPLE_RATE
+): Promise<Float32Array> {
+  const context = new OfflineAudioContext(1, 1, sampleRate);
   const buffer = await context.decodeAudioData(await audio.arrayBuffer());
   const samples = buffer.getChannelData(0).slice();
   if (buffer.numberOfChannels > 1) {

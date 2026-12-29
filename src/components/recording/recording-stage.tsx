@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CircleX, Pause, Play, RotateCw, Square } from "lucide-react";
+import { CircleX, Download, Pause, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIdle } from "@/hooks/useIdle";
 import type { AnalysisState } from "@/hooks/useSpeechAnalysis";
 import type { Stopwatch } from "@/hooks/useStopwatch";
+import { saveRecording } from "@/lib/save-recording";
 import { cn } from "@/lib/utils";
 import { DotPattern } from "@/components/landing/dot-pattern";
 import { Footer } from "@/components/landing/footer";
@@ -102,6 +103,7 @@ export function RecordingStage({
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   // While the take plays (or sits paused midway), the ring doubles as its progress.
   const getDisplayMs = useCallback(() => {
@@ -164,6 +166,18 @@ export function RecordingStage({
     setPending(null); // the mic may have dropped while a confirmation was open
     audioRef.current?.pause();
     onRecordAnother();
+  };
+
+  const save = async () => {
+    if (!takeUrl) return;
+    setSaving(true);
+    try {
+      await saveRecording(takeUrl);
+    } catch (error) {
+      console.error("Couldn't save the recording:", error);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
@@ -327,15 +341,28 @@ export function RecordingStage({
                       waveform={results.waveform}
                       speed={getSpeed()}
                     />
-                    <Button
-                      variant="secondary"
-                      size="2xl"
-                      className="h-16 shadow-none"
-                      disabled={busy}
-                      onClick={recordAnother}
-                    >
-                      Record another
-                    </Button>
+                    <div className="flex gap-md">
+                      <Button
+                        variant="secondary"
+                        size="2xl"
+                        className="h-16 flex-1 shadow-none"
+                        aria-label="Save recording"
+                        disabled={saving}
+                        onClick={save}
+                      >
+                        <Download />
+                        Save
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="2xl"
+                        className="h-16 flex-1 shadow-none"
+                        disabled={busy}
+                        onClick={recordAnother}
+                      >
+                        Record another
+                      </Button>
+                    </div>
                   </div>
                 </Results>
                 <div className="mt-16 flex justify-center">
