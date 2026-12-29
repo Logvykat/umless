@@ -93,8 +93,9 @@ export function describeWaveform(samples: Float32Array, points = 400): number[] 
   const range = Math.max(percentile(frames, 0.98) - floor, 1);
   const count = Math.min(points, frames.length);
   return Array.from({ length: count }, (_, i) => {
-    const from = Math.floor((i / count) * frames.length);
-    const to = Math.floor(((i + 1) / count) * frames.length);
+    // Multiply first: dividing first rounds short takes into empty slices.
+    const from = Math.floor((i * frames.length) / count);
+    const to = Math.floor(((i + 1) * frames.length) / count);
     const mean = frames.slice(from, to).reduce((sum, v) => sum + v, 0) / (to - from);
     // Squared: speech varies little in dB, so this brings its rhythm out.
     return Math.min(1, Math.max(0, (mean - floor) / range)) ** 2;

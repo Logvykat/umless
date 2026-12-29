@@ -119,7 +119,8 @@ export function VoiceField({ getLevel, active, originRef }: VoiceFieldProps) {
       const dt = Math.min(now - last, 100); // don't fast-forward after a hidden tab
       last = now;
 
-      const target = activeRef.current && !reduceMotion.matches ? getLevel() : 0;
+      // A canvas ignores an invalid opacity and paints solid dots, so never let one in.
+      const target = (activeRef.current && !reduceMotion.matches && getLevel()) || 0;
       level += (target - level) * (1 - Math.exp(-dt / (target > level ? ATTACK_MS : RELEASE_MS)));
 
       pendingMs += dt;

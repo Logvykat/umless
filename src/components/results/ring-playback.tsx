@@ -60,7 +60,9 @@ export function RingPlayback({
       frame = requestAnimationFrame(tick);
       const follow = reduceMotion.matches ? 1 : 1 - Math.exp(-(now - last) / FOLLOW_MS);
       last = now;
-      const position = getPosition() ?? 0;
+      const started = getPosition();
+      const position = started ?? 0;
+      playheadRef.current?.classList.toggle("is-shown", started !== null);
       setSeconds(Math.round(position * 10) / 10); // no re-render while unchanged
       angle += (clampedAngle(position * speed) - angle) * follow;
       const voice = playing && !reduceMotion.matches ? getLevel() : 0;

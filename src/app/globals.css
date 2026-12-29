@@ -553,7 +553,10 @@
 .timer-ring-time.is-compact { font-size: calc(48 / 440 * 100cqw); }
 .ring-playback-track > * { pointer-events: auto; cursor: pointer; touch-action: none; }
 .ring-playback-track > path { pointer-events: stroke; }
-.ring-playback .playhead { stroke-width: 4; }
+/* Only there while listening, paused midway included. */
+.ring-playback .playhead { stroke-width: 4; opacity: 0; transition: opacity 250ms ease-out; }
+.ring-playback .is-shown .playhead,
+.ring-playback input:focus-visible ~ svg .playhead { opacity: 1; }
 .ring-playback input:focus-visible ~ svg .playhead { stroke: var(--ring); }
 
 .timer-ring {
