@@ -1,9 +1,10 @@
 "use client";
 
-import { CircleGauge, MessageSquare, PauseCircle } from "lucide-react";
+import { CircleGauge, Info, MessageSquare, PauseCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 const FEATURES: { icon: LucideIcon; title: string; description: string }[] = [
@@ -27,7 +28,8 @@ const FEATURES: { icon: LucideIcon; title: string; description: string }[] = [
   },
 ];
 
-const PILLS = ["No signup", "English only", "Free", "Private", "Powered by Whisper"];
+const PILLS = ["No signup", "English only", "Free", "Private"];
+const PILL_COPIES = 4; // the marquee moves by one copy, then loops
 
 export function Features() {
   const { ref, isRevealed } = useScrollReveal({ threshold: 0.2, delay: 600 });
@@ -73,30 +75,54 @@ export function Features() {
 
         {/* Pill carousel — infinite right-to-left marquee */}
         <div
-          className="overflow-hidden"
+          className="overflow-clip"
           data-reveal-child
           data-stagger-index="4"
         >
           <div className="pill-carousel-wrapper">
             <div className="pill-carousel">
-              {[...PILLS, ...PILLS, ...PILLS, ...PILLS].map((pill, i) => (
-                <Badge key={i} variant="outline" size="2xl" className="shrink-0 mx-2">
-                  {pill}
-                </Badge>
+              {Array.from({ length: PILL_COPIES }, (_, copy) => (
+                <div key={copy} className="flex shrink-0" aria-hidden={copy > 0}>
+                  {PILLS.map((pill) => (
+                    <Badge key={pill} variant="outline" size="2xl" className="mx-2">
+                      {pill}
+                    </Badge>
+                  ))}
+                  <WhisperPill focusable={copy === 0} />
+                </div>
               ))}
             </div>
           </div>
         </div>
-
-        <p
-          className="mx-auto mt-8 max-w-[485px] px-6 text-center text-paragraph-regular text-balance text-muted-foreground"
-          data-reveal-child
-          data-stagger-index="5"
-        >
-          Whisper, an open speech model, does the listening right in your browser.
-          Your recording never leaves it.
-        </p>
       </div>
     </section>
+  );
+}
+
+/** Explains itself on hover, tap or keyboard focus. */
+function WhisperPill({ focusable }: { focusable: boolean }) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        openOnHover
+        delay={100}
+        tabIndex={focusable ? 0 : -1}
+        render={
+          <Badge
+            variant="outline"
+            size="2xl"
+            className="mx-2 cursor-help"
+            render={<button type="button" />}
+          />
+        }
+      >
+        Powered by Whisper
+        <Info aria-hidden />
+      </PopoverTrigger>
+      <PopoverContent initialFocus={false}>
+        Whisper, an open speech model, does the listening right in your browser. Your
+        recording never leaves it.
+      </PopoverContent>
+    </Popover>
   );
 }

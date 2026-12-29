@@ -232,6 +232,8 @@
   --line-height-paragraph-mini:  16px;
   --font-size-paragraph-title:   18px;
   --line-height-paragraph-title: 32px;
+  --font-size-transcript:   20px;
+  --line-height-transcript: 34px;
 
   --font-size-button-large:    18px;
   --line-height-button-large:  27px;
@@ -401,6 +403,9 @@
   --text-paragraph-title: var(--font-size-paragraph-title);
   --text-paragraph-title--line-height: var(--line-height-paragraph-title);
 
+  --text-transcript: var(--font-size-transcript);
+  --text-transcript--line-height: var(--line-height-transcript);
+
   --text-button-large: var(--font-size-button-large);
   --text-button-large--line-height: var(--line-height-button-large);
 
@@ -472,7 +477,7 @@
   }
 
   .pill-carousel-wrapper {
-  overflow: hidden;
+  overflow: clip; /* not hidden: focusing a pill would scroll it */
   width: 100%;
   mask-image: linear-gradient(
     to right,
@@ -498,7 +503,9 @@
   }
 }
 
-  .pill-carousel:hover {
+  .pill-carousel:hover,
+  .pill-carousel:focus-within,
+  .pill-carousel:has([data-popup-open]) {
     animation-play-state: paused;
   }
 }

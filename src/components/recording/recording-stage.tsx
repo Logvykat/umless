@@ -43,7 +43,8 @@ function describeAnalysis(state: AnalysisState, hasAudio: boolean) {
     case "failed":
       return { message: "The analysis didn't work this time. Your take is still here." };
     default:
-      return { message: "That's a wrap." };
+      // The results speak for themselves; only screen readers need telling.
+      return { message: "Your results are ready.", quiet: true };
   }
 }
 
@@ -303,11 +304,14 @@ export function RecordingStage({
 
 function ActionPanel({
   message,
+  quiet = false,
   progress,
   note,
   children,
 }: {
   message: string;
+  /** Announced, but not shown. */
+  quiet?: boolean;
   /** 0–1 */
   progress?: number;
   note?: string;
@@ -315,7 +319,13 @@ function ActionPanel({
 }) {
   return (
     <div className="control-group relative flex flex-col items-center gap-md">
-      <p role="status" className="text-center text-paragraph-regular text-muted-foreground">
+      <p
+        role="status"
+        className={cn(
+          "text-center text-paragraph-regular text-muted-foreground",
+          quiet && "sr-only"
+        )}
+      >
         {message}
         {progress !== undefined && (
           <span aria-hidden className="tabular-nums">

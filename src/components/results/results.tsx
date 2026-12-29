@@ -93,15 +93,15 @@ export function Results({ analysis }: { analysis: Analysis }) {
         </ul>
       )}
 
-      <div data-reveal-child data-stagger-index="5">
-        <Card variant="feature" className="gap-6">
-          <h3 className="font-display text-heading-4 font-semibold">What we heard</h3>
-          <Transcript analysis={analysis} />
-          <p className="text-paragraph-small text-muted-foreground">
-            Written down by Whisper, right in your browser. It can mishear a word or
-            miss a filler.
-          </p>
-        </Card>
+      <div className="mx-auto max-w-[820px] pt-8" data-reveal-child data-stagger-index="5">
+        <h3 className="mb-8 text-center font-display text-heading-3 font-semibold tracking-[-1px]">
+          What we heard
+        </h3>
+        <Transcript analysis={analysis} />
+        <p className="mt-4 text-center text-paragraph-small text-balance text-muted-foreground">
+          Written down by Whisper, right in your browser. It can mishear a word or miss
+          a filler.
+        </p>
       </div>
     </section>
   );
@@ -127,8 +127,8 @@ function MetricCard({
       </div>
       <div className="flex flex-col gap-4">
         <h3 className="flex flex-col gap-1 font-display font-semibold tracking-[-1px]">
-          <span className="text-heading-1 tabular-nums">{value}</span>
-          <span className="text-heading-3">{label}</span>
+          <span className="text-heading-2 tabular-nums">{value}</span>
+          <span className="text-heading-4 tracking-normal">{label}</span>
         </h3>
         <p className="text-paragraph-large text-foreground/80">{description}</p>
       </div>
@@ -138,11 +138,11 @@ function MetricCard({
 
 function Transcript({ analysis: { transcript, matches } }: { analysis: Analysis }) {
   return (
-    <p className="text-paragraph-title text-foreground/80">
+    <p className="rounded-2xl border border-border p-6 text-transcript">
       {matches.map(({ start, end }, i) => (
         <span key={start}>
           {transcript.slice(matches[i - 1]?.end ?? 0, start)}
-          <mark className="rounded-md whitespace-nowrap bg-primary px-1.5 py-0.5 text-primary-foreground">
+          <mark className="rounded-md whitespace-nowrap bg-primary px-[7px] py-px text-primary-foreground">
             {transcript.slice(start, end)}
           </mark>
         </span>

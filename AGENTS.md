@@ -113,7 +113,7 @@ landing  ──(hit record)──►  recording  ──(hit stop)──►  resu
 
 - **landing** — hero, value props, big "hit record" CTA. Functions as the breath moment.
 - **recording** — timer ring, voice modulation visual, pause/stop/restart controls.
-- **results** — same stage: the ring moves up and "The honest playback" appears below it, built from the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, and the transcript with fillers highlighted. "Listen back", "Record another" and "Done" stay under the ring.
+- **results** — same stage: the ring moves up and "The honest playback" appears below it, built from the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, and the transcript with fillers highlighted in an outlined block. No "done" message and no modal: the results are the message. "Listen back", "Record another" and "Done" stay under the ring.
 
 **Mic permission:** browser prompts on first hit-record. If denied, the landing page surfaces a denied state inline (no separate route, no separate screen). The user can retry from there.
 
