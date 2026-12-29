@@ -20,6 +20,15 @@ const DRIFT_PER_SEC = 0.22;
 const TRAVEL_PX_PER_SEC = 1100;
 const UNEVEN_DELAY_MS = 420;
 
+// The clearing around the ring. Dots thin out one by one along an uneven edge,
+// so it reads as part of the pattern rather than a circle cut out of it.
+const RING_EDGE = 0.8; // closest a dot may get, as a share of half the ring box
+const LABEL_EDGE = 1; // same, on the side that carries the milestone labels
+const LABELS_FROM_DEG = 254; // 5m; the labels run clockwise from here to 7m at 360
+const LABELS_FEATHER_DEG = 28;
+const EDGE_UNEVEN_PX = 90; // how far the edge wanders outward
+const EDGE_FADE_PX = 130;
+
 // Fast enough to follow syllables, slow enough on the way down not to flicker.
 const ATTACK_MS = 90;
 const RELEASE_MS = 420;
@@ -52,6 +61,26 @@ function noise(x: number, y: number, z: number) {
       v
     );
   return mix(layer(zi), layer(zi + 1), ease(z - zi));
+}
+
+/**
+ * How present a dot is, 0–1, given its offset from the ring centre. Constant over
+ * time, so the resting field stays still.
+ */
+function presence(dx: number, dy: number, half: number) {
+  const deg = ((Math.atan2(dy, dx) * 180) / Math.PI + 450) % 360; // clockwise from 12
+  const fromLabels =
+    deg >= LABELS_FROM_DEG ? 0 : Math.min(deg, LABELS_FROM_DEG - deg);
+  const labels = ease(clamp(1 - fromLabels / LABELS_FEATHER_DEG));
+  const edge = half * mix(RING_EDGE, LABEL_EDGE, labels);
+
+  const past = Math.hypot(dx, dy) - edge;
+  if (past <= 0) return 0;
+
+  const wander = ease(noise(dx / 95 + 300, dy / 95 + 300, 0)) * EDGE_UNEVEN_PX;
+  const fade = clamp((past - wander) / EDGE_FADE_PX);
+  const thinning = hash(Math.round(dx), Math.round(dy), 3); // each dot gives up at its own point
+  return ease(clamp(fade * 1.6 - thinning * 0.6));
 }
 
 interface VoiceFieldProps {
@@ -107,11 +136,11 @@ export function VoiceField({ getLevel, active, originRef }: VoiceFieldProps) {
       const ring = originRef.current?.getBoundingClientRect();
       const cx = ring ? ring.left + ring.width / 2 - box.left : width / 2;
       const cy = ring ? ring.top + ring.height / 2 - box.top : height / 2;
-      const quietR = (originRef.current?.offsetWidth ?? 440) / 2;
+      const half = (originRef.current?.offsetWidth ?? 440) / 2;
 
       // At rest nothing changes, so skip painting altogether.
       const quiet = history.every((v) => v < 0.004);
-      const key = quiet ? [width, height, dpr, cx, cy, quietR].join() : "";
+      const key = quiet ? [width, height, dpr, cx, cy, half].join() : "";
       if (quiet && key === drawnKey) return;
       drawnKey = key;
 
@@ -128,10 +157,10 @@ export function VoiceField({ getLevel, active, originRef }: VoiceFieldProps) {
       const time = now / 1000;
       for (let y = 0; y <= height + PITCH; y += PITCH) {
         for (let x = OFFSET_X; x <= width + PITCH; x += PITCH) {
-          const reach = Math.hypot(x - cx, y - cy) - quietR;
-          if (reach <= 0) continue;
+          const present = presence(x - cx, y - cy, half);
+          if (present === 0) continue;
 
-          const clearing = Math.min(1, reach / 140); // soft edge around the ring
+          const reach = Math.max(0, Math.hypot(x - cx, y - cy) - half);
           let voice = 0;
           if (!quiet) {
             const nx = x / PATCH_PX;
@@ -152,7 +181,7 @@ export function VoiceField({ getLevel, active, originRef }: VoiceFieldProps) {
             voice = heard * ease(clamp((patch + heard * 0.55 - 0.62) / 0.4)) * shimmer;
           }
 
-          ctx.globalAlpha = clearing * (REST_ALPHA + VOICE_ALPHA * voice);
+          ctx.globalAlpha = present * (REST_ALPHA + VOICE_ALPHA * voice);
           ctx.beginPath();
           ctx.moveTo(x, y - HALF_DIAGONAL);
           ctx.lineTo(x + HALF_DIAGONAL, y);
