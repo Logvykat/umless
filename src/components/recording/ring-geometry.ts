@@ -11,9 +11,12 @@ const OUTER_R = 164;
 const INNER_R = 110.5;
 const CORNER_R = 12;
 
-/** Middle of the band the dither fills, where the playhead travels. */
-export const BAND_R = (OUTER_R + INNER_R) / 2;
-export const BAND_WIDTH = OUTER_R - INNER_R;
+/** The playhead travels inside the ring, clear of the band. */
+export const PLAYHEAD_ORBIT_R = 93;
+/** Where a press means "jump here": the band and the playhead's orbit. */
+const SEEK_INNER_R = 78;
+export const SEEK_R = (OUTER_R + SEEK_INNER_R) / 2;
+export const SEEK_WIDTH = OUTER_R - SEEK_INNER_R;
 
 const DOT_ARC_R = 185;
 const LABEL_R = 210;
@@ -42,8 +45,6 @@ const DITHER_DOT_R = 1;
 /** Dots grow from 0 to full size across this many degrees behind the edge. */
 const EDGE_DEG = 7;
 const DOT_ALPHA = 0.8;
-/** During playback, dots the playhead hasn't reached yet. */
-const UPCOMING_ALPHA = 0.3;
 
 const round = (n: number) => Math.round(n * 1000) / 1000; // stable SSR/client markup
 
@@ -119,10 +120,10 @@ export function timeAtAngle(deg: number) {
   return Math.min(Math.max(zone.fromSec + (deg - zone.start) / DEG_PER_SEC, 0), zone.toSec);
 }
 
-export function bandArc(start: number, end: number) {
-  const from = polar(BAND_R, start);
-  const to = polar(BAND_R, end);
-  return `M ${from.x} ${from.y} A ${BAND_R} ${BAND_R} 0 ${end - start > 180 ? 1 : 0} 1 ${to.x} ${to.y}`;
+export function seekArc(start: number, end: number) {
+  const from = polar(SEEK_R, start);
+  const to = polar(SEEK_R, end);
+  return `M ${from.x} ${from.y} A ${SEEK_R} ${SEEK_R} 0 ${end - start > 180 ? 1 : 0} 1 ${to.x} ${to.y}`;
 }
 
 const DITHER = (() => {
@@ -146,9 +147,7 @@ export function drawProgress(
   ctx: CanvasRenderingContext2D,
   sweep: number,
   color: string,
-  segments: Path2D,
-  /** Angle of the playhead while the take plays; dots after it are fainter. */
-  played = Infinity
+  segments: Path2D
 ) {
   const { width } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -163,15 +162,8 @@ export function drawProgress(
 
   ctx.globalAlpha = DOT_ALPHA;
   ctx.beginPath();
-  let upcoming = false;
   for (const dot of DITHER) {
     if (dot.deg >= sweep) break;
-    if (!upcoming && dot.deg > played) {
-      upcoming = true;
-      ctx.fill();
-      ctx.globalAlpha = UPCOMING_ALPHA;
-      ctx.beginPath();
-    }
     const t = Math.min(1, (sweep - dot.deg) / EDGE_DEG);
     const r = DITHER_DOT_R * (1 - (1 - t) ** 2);
     ctx.moveTo(dot.x + r, dot.y);

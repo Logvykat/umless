@@ -5,6 +5,7 @@ import {
   type Tensor,
 } from "@huggingface/transformers";
 import { isSilent, splitSpeech } from "./audio";
+import { isStuck } from "./loops";
 
 /**
  * Whisper, off the main thread. It runs entirely in the browser: the only network
@@ -109,7 +110,8 @@ async function transcribe(job: number, samples: Float32Array) {
         max_new_tokens: MAX_NEW_TOKENS,
       })) as Tensor;
       const ids = output.tolist()[0].slice(prompt.length);
-      texts.push(tokenizer.decode(ids, { skip_special_tokens: true }).trim());
+      const text = tokenizer.decode(ids, { skip_special_tokens: true }).trim();
+      if (!isStuck(text)) texts.push(text);
     }
     post({ type: "progress", job, progress: (i + 1) * step, step });
     // Lets a cancel message in between two pieces.

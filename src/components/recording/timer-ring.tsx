@@ -7,7 +7,6 @@ import {
   MILESTONES,
   SEGMENT_PATHS,
   VIEW_SIZE,
-  clampedAngle,
   drawProgress,
   sweepAngle,
 } from "./ring-geometry";
@@ -21,11 +20,11 @@ interface TimerRingProps {
   getElapsedMs: () => number;
   /** Playback position, or null when nothing has been played. Must be stable too. */
   getPlayedMs?: () => number | null;
-  /** Lifts the time to make room for the play button. */
-  raised?: boolean;
+  /** The time scales with the ring, leaving room for the playhead. */
+  compact?: boolean;
 }
 
-export function TimerRing({ getElapsedMs, getPlayedMs, raised = false }: TimerRingProps) {
+export function TimerRing({ getElapsedMs, getPlayedMs, compact = false }: TimerRingProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Survives a change of clock, so moving to the results doesn't refill the ring.
   const paintedRef = useRef(0);
@@ -41,7 +40,6 @@ export function TimerRing({ getElapsedMs, getPlayedMs, raised = false }: TimerRi
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let painted = paintedRef.current;
     let lastPainted = -1;
-    let lastPlayed = Infinity;
     let lastFrame = performance.now();
     let frame = 0;
 
@@ -62,7 +60,6 @@ export function TimerRing({ getElapsedMs, getPlayedMs, raised = false }: TimerRi
 
       const playedMs = getPlayedMs?.() ?? null;
       setPlayedSeconds(playedMs === null ? null : Math.floor(playedMs / 1000));
-      const played = playedMs === null ? Infinity : clampedAngle(playedMs / 1000);
 
       const target = sweepAngle(elapsedSec);
       const follow = 1 - Math.exp(-(now - lastFrame) / FOLLOW_MS);
@@ -71,10 +68,9 @@ export function TimerRing({ getElapsedMs, getPlayedMs, raised = false }: TimerRi
       if (Math.abs(target - painted) < 0.01) painted = target;
       paintedRef.current = painted;
 
-      if (Math.abs(painted - lastPainted) > 0.005 || played !== lastPlayed) {
-        drawProgress(ctx, painted, getComputedStyle(canvas).color, segments, played);
+      if (Math.abs(painted - lastPainted) > 0.005) {
+        drawProgress(ctx, painted, getComputedStyle(canvas).color, segments);
         lastPainted = painted;
-        lastPlayed = played;
       }
       frame = requestAnimationFrame(tick);
     };
@@ -148,7 +144,7 @@ export function TimerRing({ getElapsedMs, getPlayedMs, raised = false }: TimerRi
         role="timer"
         className="absolute inset-0 flex items-center justify-center font-display text-timer-display font-bold tracking-[-1.5px] tabular-nums text-foreground"
       >
-        <span className={cn("timer-ring-time", raised && "is-raised")}>
+        <span className={cn("timer-ring-time", compact && "is-compact")}>
           {formatTime(playedSeconds ?? seconds)}
         </span>
       </div>

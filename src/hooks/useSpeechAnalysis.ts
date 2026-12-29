@@ -119,6 +119,12 @@ export function useSpeechAnalysis() {
     return waveform[Math.floor(performance.now() / REPLAY_STEP_MS) % waveform.length];
   }, []);
 
+  /** The take's loudness at a point in it. Both the share and the result are 0-1. */
+  const getTakeLevel = useCallback((share: number) => {
+    const waveform = waveformRef.current;
+    return waveform[Math.floor(share * waveform.length)] ?? 0;
+  }, []);
+
   const retry = useCallback(() => {
     if (audioRef.current) analyse(audioRef.current);
   }, [analyse]);
@@ -142,7 +148,7 @@ export function useSpeechAnalysis() {
   );
 
   return useMemo(
-    () => ({ state, prepare, analyse, retry, reset, getReplayLevel }),
-    [state, prepare, analyse, retry, reset, getReplayLevel]
+    () => ({ state, prepare, analyse, retry, reset, getReplayLevel, getTakeLevel }),
+    [state, prepare, analyse, retry, reset, getReplayLevel, getTakeLevel]
   );
 }

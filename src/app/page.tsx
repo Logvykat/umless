@@ -163,6 +163,7 @@ export default function Home() {
         <RecordingStage
           ref={stageRef}
           getReplayLevel={speech.getReplayLevel}
+          getTakeLevel={speech.getTakeLevel}
           stopwatch={stopwatch}
           getVoiceLevel={micLevel.getLevel}
           takeUrl={takeUrl}

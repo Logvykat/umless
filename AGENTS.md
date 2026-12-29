@@ -113,8 +113,8 @@ landing  ──(hit record)──►  recording  ──(hit stop)──►  resu
 
 - **landing** — hero, value props, big "hit record" CTA. Functions as the breath moment.
 - **recording** — timer ring, voice modulation visual, pause/stop/restart controls.
-- **results** — the same ring, now a player. It glides from the centre to the left of "The honest playback", a sentence about the length, "Save" (a WAV, since QuickTime can't open Chrome's WebM) and "Record another". Below: the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, the transcript with fillers highlighted in an outlined full-width block, "Back to home" and the footer. No "done" message and no modal: the results are the message. The logo works everywhere: it scrolls up on the landing page and asks before discarding a running take.
-- **between recording and results** — controls leave, the ring rewinds and scans through the take again (`useScan`), and the dots replay the take's own loudness. No buttons at first; "Listen back" and "Record another" appear after 6 seconds. When done, the ring finishes its lap and moves into place (FLIP in `recording-stage.tsx`).
+- **results** — the ring and its three buttons stay as they are and move up; the results follow below. A heading that says what the ring shows ("Under 5 minutes", "Right on time", "Over 7 minutes") with one line of context, the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, the transcript with fillers highlighted in an outlined full-width block, "Record another" and "Back to home", and the footer. If there is nothing to analyse, the heading says why instead. The logo works everywhere: it scrolls up on the landing page and asks before discarding a running take.
+- **between recording and results** — on stop, the three buttons turn into new ones in place: start over → record another, stop → play / pause, discard → save (a WAV, since QuickTime can't open Chrome's WebM). They work right away. Meanwhile the ring rewinds and scans through the take again (`useScan`), and the dots replay the take's own loudness. When done, the ring finishes its lap and moves up (FLIP in `recording-stage.tsx`).
 
 An earlier version with a dark waveform bar instead of the ring lives on the `option-player-bar` branch.
 
@@ -135,7 +135,7 @@ The circular timer is present across all three states (landing, recording, resul
 - **Behavior:** counts up from `00:00`, visible from the start. Milestone marks at **5:00 / 6:00 / 7:00** are visible from frame one (not progressively revealed). Format `MM:SS` for v1; sub-second precision is a polish-pass decision.
 - **Milestone semantics:** 5min = minimum acceptable, 6min = ideal, 7min = hard ceiling. **Monochrome only**, no green / yellow / red. All milestone dots, large and small, are grey until reached and dark after. Reaching a milestone makes its marker spring up and stay slightly larger; nothing else moves.
 - **States:** idle (paused, no animation), recording (active), results (plays the take back).
-- **Playback** (`src/components/results/ring-playback.tsx`): the recorded dots stay; a small circle travels through them, swelling slightly with the voice. Click the dots or drag the circle to jump. Same scale and marks as while recording: never rescale to the take, so a short take is honestly short.
+- **Playback** (`src/components/results/ring-playback.tsx`): the recorded dots stay untouched; a small circle travels inside the ring, clear of the band, swelling slightly with the voice. Click the band or drag the circle to jump. Same scale and marks as while recording: never rescale to the take, so a short take is honestly short.
 - **Implementation note:** `src/components/recording/`. Track, markers and labels are SVG; the dithered progress is a canvas whose dot grid stays still while dots grow in behind the edge. Segment lengths are proportional to time, so the edge moves at constant speed (Figma still draws the last two longer).
 - **Restyled** from the earlier prototype — see Figma file (user provides the node when building).
 
@@ -158,6 +158,7 @@ The dotted background pattern serves a dual role:
 - **"um / uh" is one filler.** Neither people nor the model tell them apart reliably.
 - **Ambiguous words are matched narrowly** ("like", "so", "you know"). Missing one is better than flagging "I like cooking".
 - **Not English, or silent:** the model returns next to nothing for other languages. Fewer than 45 words per spoken minute shows "Was that English?" instead of numbers; no speech at all shows "We didn't hear you".
+- **Repetition loops are dropped** (`loops.ts`): on speech it can't follow, Whisper may repeat itself endlessly, which once counted as 51 fillers.
 - **Pauses come from the audio, not the transcript:** silences of 1 second or more between the first and last word.
 - **Copy:** never say "download"; nothing is installed. The Whisper explanation lives in the landing page's pill only, not on the waiting or results screens. Results say "we heard", since some fillers are missed.
 

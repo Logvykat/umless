@@ -1,20 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
 import {
-  BAND_R,
-  BAND_WIDTH,
+  PLAYHEAD_ORBIT_R,
+  SEEK_WIDTH,
   VIEW_SIZE,
-  bandArc,
   clampedAngle,
+  seekArc,
   timeAtAngle,
 } from "@/components/recording/ring-geometry";
-import { Button } from "@/components/ui/button";
 import { formatTime } from "@/lib/utils";
 
-const PLAYHEAD_R = 10;
-const PLAYHEAD_VOICE_R = 6; // added at full loudness
+const PLAYHEAD_R = 7;
+const PLAYHEAD_VOICE_R = 4; // added at full loudness
 const PLAYHEAD_TOUCH_R = 26;
 const FOLLOW_MS = 70;
 const HALF = VIEW_SIZE / 2;
@@ -22,7 +20,6 @@ const HALF = VIEW_SIZE / 2;
 interface RingPlaybackProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
   playing: boolean;
-  onToggle: () => void;
   /** Length of the audio. A fresh recording doesn't know its own duration. */
   durationSec: number;
   /** Seconds into the audio, or null when not started. Must be stable. */
@@ -35,12 +32,11 @@ interface RingPlaybackProps {
 
 /**
  * Lies over the timer ring and turns it into a player. The recorded dots stay as they
- * are; a small circle travels through them, swelling a little with the voice.
+ * are; a small circle travels along their inner edge, swelling a little with the voice.
  */
 export function RingPlayback({
   audioRef,
   playing,
-  onToggle,
   durationSec,
   getPosition,
   getLevel,
@@ -128,27 +124,18 @@ export function RingPlayback({
           onPointerUp={release}
           onPointerCancel={release}
         >
-          <path d={bandArc(start, end)} fill="none" stroke="transparent" strokeWidth={BAND_WIDTH} />
+          <path d={seekArc(start, end)} fill="none" stroke="transparent" strokeWidth={SEEK_WIDTH} />
           <g ref={playheadRef} transform={`rotate(${start})`}>
-            <circle cy={-BAND_R} r={PLAYHEAD_TOUCH_R} fill="transparent" />
+            <circle cy={-PLAYHEAD_ORBIT_R} r={PLAYHEAD_TOUCH_R} fill="transparent" />
             <circle
               ref={circleRef}
-              cy={-BAND_R}
+              cy={-PLAYHEAD_ORBIT_R}
               r={PLAYHEAD_R}
-              className="playhead fill-primary stroke-background"
-              strokeWidth={4}
+              className="playhead fill-primary"
             />
           </g>
         </g>
       </svg>
-      <Button
-        size="icon-2xl"
-        className="ring-playback-button hover-ring-primary absolute top-1/2 left-1/2"
-        aria-label={playing ? "Pause" : "Listen back"}
-        onClick={onToggle}
-      >
-        {playing ? <Pause /> : <Play className="translate-x-px" />}
-      </Button>
     </div>
   );
 }

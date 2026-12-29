@@ -1,16 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import {
   CircleGauge,
-  Languages,
   MessageSquare,
-  MicOff,
   PauseCircle,
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import type { Analysis, Outcome } from "@/lib/analysis";
+import { cn } from "@/lib/utils";
 
 // The usual range for speeches and presentations, in words per minute.
 const PACE_MIN = 130;
@@ -36,104 +36,78 @@ function describePauses({ pauseCount, longestPauseSec }: Analysis) {
   return `Silences of a second or longer. The longest took ${longestPauseSec.toFixed(1)} seconds.`;
 }
 
-const NOTHING_COPY: Record<
-  Exclude<Outcome, "ok">,
-  { icon: LucideIcon; title: string; description: string }
-> = {
-  unclear: {
-    icon: Languages,
-    title: "Was that English?",
-    description:
-      "We heard you, but couldn't make out enough English words to analyse. For now, Umless only understands English. If that was English, try again closer to the mic.",
-  },
-  silent: {
-    icon: MicOff,
-    title: "We didn't hear you",
-    description:
-      "This take sounds silent. Check that the right microphone is on, then record another.",
-  },
-};
+/** The ring and its buttons pass through here on their way up. */
+const REVEAL_AFTER_MS = 450;
 
 const MIN_SEC = 5 * 60;
 const MAX_SEC = 7 * 60;
 
-/** What the ring says about the length, in words. */
-function describeLength(seconds: number) {
-  if (seconds < MIN_SEC) return "A warm-up. A full Toastmasters speech starts at 5 minutes.";
-  if (seconds <= MAX_SEC) return "Right on time: a Toastmasters speech runs 5 to 7 minutes.";
-  return "Over time. A Toastmasters speech ends at 7 minutes.";
+/** What the ring shows, in words. Without anything to analyse, what went wrong instead. */
+function describeTake(outcome: Outcome, seconds: number) {
+  if (outcome === "unclear") {
+    return {
+      title: "Was that English?",
+      description:
+        "We heard you, but couldn't make out enough English words to analyse. For now, Umless only understands English. If that was English, try again closer to the mic.",
+    };
+  }
+  if (outcome === "silent") {
+    return {
+      title: "We didn't hear you",
+      description:
+        "This take sounds silent. Check that the right microphone is on, then record another.",
+    };
+  }
+  if (seconds < MIN_SEC) {
+    return {
+      title: "Under 5 minutes",
+      description: "Good for a warm-up. A full Toastmasters speech runs 5 to 7.",
+    };
+  }
+  if (seconds <= MAX_SEC) {
+    return { title: "Right on time", description: "A Toastmasters speech runs 5 to 7 minutes." };
+  }
+  return {
+    title: "Over 7 minutes",
+    description: "A Toastmasters speech runs 5 to 7. Something can go.",
+  };
 }
 
-/** Stands next to the ring. */
-export function ResultsIntro({
+export function Results({
+  analysis,
   seconds,
-  children,
 }: {
+  analysis: Analysis;
+  /** Length of the take, as the ring shows it. */
   seconds: number;
-  /** Actions for this take. */
-  children: React.ReactNode;
 }) {
-  return (
-    <div className="results-intro is-revealed flex flex-col items-center text-center md:items-start md:text-left">
-      <h2
-        className="font-display text-page-title font-semibold tracking-[-1.5px] text-balance"
-        data-reveal-child
-        style={{ "--step": 0 } as React.CSSProperties}
-      >
-        The honest playback
-      </h2>
-      <p
-        className="mt-4 max-w-[400px] text-paragraph-large text-balance text-foreground/80"
-        data-reveal-child
-        style={{ "--step": 1 } as React.CSSProperties}
-      >
-        {describeLength(seconds)}
-      </p>
-      <div
-        className="mt-8 flex flex-wrap justify-center gap-sm md:justify-start"
-        data-reveal-child
-        style={{ "--step": 2 } as React.CSSProperties}
-      >
-        {children}
-      </div>
-    </div>
-  );
-}
+  const { title, description } = describeTake(analysis.outcome, seconds);
+  const [revealed, setRevealed] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setRevealed(true), REVEAL_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
-export function Results({ analysis }: { analysis: Analysis }) {
   return (
-    <section className="is-revealed mx-auto w-full max-w-[1100px]">
-      {analysis.outcome === "ok" ? (
-        <Findings analysis={analysis} />
-      ) : (
-        <NothingToAnalyse {...NOTHING_COPY[analysis.outcome]} />
-      )}
+    <section className={cn("mx-auto w-full max-w-[1100px]", revealed && "is-revealed")}>
+      <div className="mx-auto mb-12 max-w-[640px] text-center">
+        <h2
+          className="font-display text-page-title font-semibold tracking-[-1.5px] text-balance"
+          data-reveal-child
+          data-stagger-index="1"
+        >
+          {title}
+        </h2>
+        <p
+          className="mt-3 text-paragraph-large text-balance text-foreground/80"
+          data-reveal-child
+          data-stagger-index="2"
+        >
+          {description}
+        </p>
+      </div>
+      {analysis.outcome === "ok" && <Findings analysis={analysis} />}
     </section>
-  );
-}
-
-function NothingToAnalyse({
-  icon,
-  title,
-  description,
-}: {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-}) {
-  return (
-    <Card
-      variant="feature"
-      className="items-center gap-6 py-16 text-center"
-      data-reveal-child
-      data-stagger-index="2"
-    >
-      <IconBubble icon={icon} />
-      <div className="flex max-w-[560px] flex-col gap-4">
-        <h3 className="font-display text-heading-2 font-semibold tracking-[-1px]">{title}</h3>
-        <p className="text-paragraph-large text-balance text-foreground/80">{description}</p>
-      </div>
-    </Card>
   );
 }
 
@@ -153,21 +127,21 @@ function Findings({ analysis }: { analysis: Analysis }) {
     <>
       <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-3">
         <MetricCard
-          index={2}
+          index={3}
           icon={CircleGauge}
           value={wordsPerMinute}
           label={`${plural(wordsPerMinute, "word")} a minute`}
           description={describePace(wordsPerMinute)}
         />
         <MetricCard
-          index={3}
+          index={4}
           icon={MessageSquare}
           value={total}
           label={`filler ${plural(total, "word")}`}
           description={describeFillers(analysis, total)}
         />
         <MetricCard
-          index={4}
+          index={5}
           icon={PauseCircle}
           value={pauseCount}
           label={plural(pauseCount, "pause")}
@@ -178,9 +152,9 @@ function Findings({ analysis }: { analysis: Analysis }) {
       {total > 0 && (
         <ul
           aria-label="Filler words, most frequent first"
-          className="mb-8 flex flex-wrap justify-center gap-md md:justify-start"
+          className="mb-8 flex flex-wrap justify-center gap-md"
           data-reveal-child
-          data-stagger-index="5"
+          data-stagger-index="6"
         >
           {fillers.map(({ label, count }) => (
             <li key={label}>
@@ -193,8 +167,8 @@ function Findings({ analysis }: { analysis: Analysis }) {
         </ul>
       )}
 
-      <div className="pt-16" data-reveal-child data-stagger-index="6">
-        <h3 className="mb-8 text-center font-display text-heading-2 md:text-left font-semibold tracking-[-1px]">
+      <div className="pt-16" data-reveal-child data-stagger-index="7">
+        <h3 className="mb-8 text-center font-display text-heading-2 font-semibold tracking-[-1px]">
           What we heard
         </h3>
         <Transcript analysis={analysis} />

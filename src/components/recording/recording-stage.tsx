@@ -8,7 +8,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { CircleX, Download, Pause, Play, RotateCw, Square } from "lucide-react";
+import {
+  CircleX,
+  Download,
+  Mic,
+  Pause,
+  Play,
+  RotateCw,
+  Square,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIdle } from "@/hooks/useIdle";
 import { useScan } from "@/hooks/useScan";
@@ -19,15 +28,15 @@ import { cn } from "@/lib/utils";
 import { BottomBlur } from "@/components/landing/bottom-blur";
 import { Footer } from "@/components/landing/footer";
 import { RingPlayback } from "@/components/results/ring-playback";
-import { Results, ResultsIntro } from "@/components/results/results";
+import { Results } from "@/components/results/results";
 import { TimerRing } from "./timer-ring";
 import { VoiceField } from "./voice-field";
 
 const CONTROLS_IDLE_MS = 4000;
 const FINISH_MS = 750; // lets the ring run to the end of the take first
 const MOVE_MS = 900;
-/** A short wait needs no buttons; a long one shouldn't feel like a trap. */
-const LONG_WAIT_MS = 6000;
+/** The stop button becomes the play button, so a double click must not start playback. */
+const DOUBLE_CLICK_MS = 500;
 
 /** Both actions throw the take away, so both pause first and ask. */
 type PendingAction = "discard" | "restart";
@@ -38,25 +47,10 @@ const CONFIRM_COPY: Record<PendingAction, { prompt: string; action: string }> = 
 };
 
 function describeAnalysis(state: AnalysisState, hasAudio: boolean) {
-  if (!hasAudio) return { message: "Nothing was recorded this time." };
-  switch (state.status) {
-    case "loading":
-      return {
-        message: "Warming up the speech model…",
-        progress: state.progress,
-      };
-    case "analysing":
-      return {
-        message: "Listening back to your take…",
-      };
-    case "failed":
-      return { message: "The analysis didn't work this time. Your take is still here." };
-    case "done":
-      return { message: "Listening back to your take…" };
-    default:
-      // The results speak for themselves; only screen readers need telling.
-      return { message: "Your results are ready.", quiet: true };
-  }
+  if (!hasAudio) return "Nothing was recorded this time.";
+  if (state.status === "loading") return "Warming up the speech model…";
+  if (state.status === "failed") return "The analysis didn't work this time.";
+  return "Listening back to your take…";
 }
 
 export interface RecordingStageHandle {
@@ -71,6 +65,8 @@ interface RecordingStageProps {
   getVoiceLevel: () => number;
   /** The finished take's loudness, replayed while it is being analysed. */
   getReplayLevel: () => number;
+  /** The finished take's loudness at a share (0–1) of its length. */
+  getTakeLevel: (share: number) => number;
   /** Object URL of the finished take, if there is audio to play. */
   takeUrl: string | null;
   ended: boolean;
@@ -93,6 +89,7 @@ export function RecordingStage({
   stopwatch,
   getVoiceLevel,
   getReplayLevel,
+  getTakeLevel,
   takeUrl,
   ended,
   analysis,
@@ -114,16 +111,6 @@ export function RecordingStage({
   const live = !ended && !pending;
   const hasResults = ended && analysis.status === "done";
   const waiting = ended && (analysis.status === "loading" || analysis.status === "analysing");
-  const [longWait, setLongWait] = useState(false);
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = setTimeout(() => setLongWait(true), LONG_WAIT_MS);
-    return () => {
-      clearTimeout(timer);
-      setLongWait(false);
-    };
-  }, [waiting]);
-
   const controlsHidden = useIdle(CONTROLS_IDLE_MS, live);
   const { getElapsedMs, getSpeed } = stopwatch;
 
@@ -131,16 +118,12 @@ export function RecordingStage({
   const [playing, setPlaying] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  // While the take plays (or sits paused midway), the ring doubles as its progress.
-  // While Umless listens, it shows how far into the take it has got.
+  // While Umless listens, the ring shows how far into the take it has got.
   const getScan = useScan(analysis);
-  const getDisplayMs = useCallback(() => {
-    const audio = audioRef.current;
-    const midway = audio && !audio.ended && (!audio.paused || audio.currentTime > 0);
-    return midway
-      ? audio.currentTime * 1000 * getSpeed()
-      : getElapsedMs() * (ended ? getScan() : 1);
-  }, [getElapsedMs, getSpeed, getScan, ended]);
+  const getDisplayMs = useCallback(
+    () => getElapsedMs() * (ended ? getScan() : 1),
+    [getElapsedMs, getScan, ended],
+  );
 
   // A detached audio element keeps playing, so silence it on the way out.
   useEffect(() => {
@@ -148,9 +131,14 @@ export function RecordingStage({
     return () => audio?.pause();
   }, [takeUrl]);
 
+  const endedAtRef = useRef(0);
+  useEffect(() => {
+    if (ended) endedAtRef.current = performance.now();
+  }, [ended]);
+
   const togglePlayback = () => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || performance.now() - endedAtRef.current < DOUBLE_CLICK_MS) return;
     if (audio.paused) audio.play().catch(() => setPlaying(false));
     else audio.pause();
   };
@@ -159,17 +147,22 @@ export function RecordingStage({
     stageRef.current?.focus({ preventScroll: true });
   }, [ended]);
 
-  // The ring finishes its lap, then glides to its place beside the results.
+  // The ring finishes its lap, then moves up with its controls to make room.
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [swapped, setSwapped] = useState(false);
-  const ringFromRef = useRef<DOMRect | null>(null);
-  const rememberRing = () => {
-    ringFromRef.current = ringRef.current?.getBoundingClientRect() ?? null;
+  const controlsRef = useRef<HTMLDivElement>(null);
+  const layoutFromRef = useRef<{ ring: DOMRect; controls: DOMRect } | null>(null);
+  const rememberLayout = () => {
+    if (!ringRef.current || !controlsRef.current) return;
+    layoutFromRef.current = {
+      ring: ringRef.current.getBoundingClientRect(),
+      controls: controlsRef.current.getBoundingClientRect(),
+    };
   };
   useEffect(() => {
     if (!hasResults) return;
     const swap = setTimeout(() => {
-      rememberRing();
+      rememberLayout();
       setSwapped(true);
       scrollerRef.current?.focus({ preventScroll: true }); // so arrow keys scroll it
     }, FINISH_MS);
@@ -180,41 +173,50 @@ export function RecordingStage({
   }, [hasResults]);
   const results = hasResults && swapped ? analysis.analysis : null;
 
-  // One ring, two layouts: start it where it was and let it travel (FLIP).
+  // One ring, two layouts: start things where they were and let them travel (FLIP).
   useLayoutEffect(() => {
-    const ring = ringRef.current;
-    const from = ringFromRef.current;
-    ringFromRef.current = null;
-    if (!ring || !from || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const to = ring.getBoundingClientRect();
-    ring.animate(
-      [
-        {
-          transformOrigin: "0 0",
-          transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`,
-        },
-        { transformOrigin: "0 0", transform: "none" },
-      ],
-      { duration: MOVE_MS, easing: "cubic-bezier(0.65, 0, 0.15, 1)" },
-    );
+    const from = layoutFromRef.current;
+    layoutFromRef.current = null;
+    if (!from || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const move = (element: HTMLElement | null, start: DOMRect, scales: boolean) => {
+      if (!element) return;
+      const end = element.getBoundingClientRect();
+      const x = start.left + start.width / 2 - (end.left + end.width / 2);
+      const scale = scales ? ` scale(${start.width / end.width})` : "";
+      element.animate(
+        [
+          {
+            transformOrigin: "50% 0",
+            transform: `translate(${x}px, ${start.top - end.top}px)${scale}`,
+          },
+          { transformOrigin: "50% 0", transform: "none" },
+        ],
+        { duration: MOVE_MS, easing: "cubic-bezier(0.65, 0, 0.15, 1)" },
+      );
+    };
+    move(ringRef.current, from.ring, true);
+    move(controlsRef.current, from.controls, false);
   }, [results]);
 
-  // Playback in the results: the recorded dots stay, a playhead moves through them.
-  const durationSec = results ? results.minutes * 60 : 0;
-  const waveform = results?.waveform;
+  // Playback: the recorded dots stay, a small circle inside the ring marks the position.
+  const getDuration = useCallback(
+    () => getElapsedMs() / 1000 / getSpeed(),
+    [getElapsedMs, getSpeed],
+  );
   const getPosition = useCallback(() => {
     const audio = audioRef.current;
     const started = audio && !audio.ended && (!audio.paused || audio.currentTime > 0);
-    return started ? Math.min(audio.currentTime, durationSec) : null;
-  }, [durationSec]);
+    return started ? Math.min(audio.currentTime, getDuration()) : null;
+  }, [getDuration]);
   const getPlayedMs = useCallback(() => {
     const position = getPosition();
     return position === null ? null : position * 1000 * getSpeed();
   }, [getPosition, getSpeed]);
-  const getPlaybackLevel = useCallback(() => {
-    if (!waveform) return 0;
-    return waveform[Math.floor(((getPosition() ?? 0) / durationSec) * waveform.length)] ?? 0;
-  }, [getPosition, durationSec, waveform]);
+  const getPlaybackLevel = useCallback(
+    () => getTakeLevel((getPosition() ?? 0) / getDuration()),
+    [getPosition, getDuration, getTakeLevel],
+  );
+  const canPlay = ended && takeUrl !== null;
 
   const ask = (action: PendingAction) => {
     onPause();
@@ -236,7 +238,7 @@ export function RecordingStage({
   const recordAnother = () => {
     setPending(null); // the mic may have dropped while a confirmation was open
     audioRef.current?.pause();
-    rememberRing();
+    rememberLayout();
     onRecordAnother();
   };
 
@@ -294,187 +296,137 @@ export function RecordingStage({
       >
         <div className={cn("stage-dots absolute inset-x-0 top-0", results && "is-fading")}>
           <VoiceField
-            getLevel={results ? getPlaybackLevel : ended ? getReplayLevel : getVoiceLevel}
-            active={live || waiting || (results !== null && playing)}
+            getLevel={!ended ? getVoiceLevel : playing ? getPlaybackLevel : getReplayLevel}
+            active={live || playing || waiting}
             originRef={ringRef}
           />
         </div>
 
-        <div className={cn("relative", results && "px-6 pb-24")}>
-          <div className={results ? "results-hero" : "stage-screen"}>
-            <div ref={ringRef} className="recording-stage-ring relative shrink-0">
-              <TimerRing
-                getElapsedMs={results ? getElapsedMs : getDisplayMs}
-                getPlayedMs={results ? getPlayedMs : undefined}
-                raised={results !== null && takeUrl !== null}
+        <div className={results ? "results-hero" : "stage-screen"}>
+          <div ref={ringRef} className="recording-stage-ring relative">
+            <TimerRing
+              getElapsedMs={getDisplayMs}
+              getPlayedMs={canPlay ? getPlayedMs : undefined}
+              compact={ended}
+            />
+            {canPlay && (
+              <RingPlayback
+                audioRef={audioRef}
+                playing={playing}
+                durationSec={getDuration()}
+                getPosition={getPosition}
+                getLevel={getPlaybackLevel}
+                speed={getSpeed()}
               />
-              {results && takeUrl && (
-                <RingPlayback
-                  audioRef={audioRef}
-                  playing={playing}
-                  onToggle={togglePlayback}
-                  durationSec={durationSec}
-                  getPosition={getPosition}
-                  getLevel={getPlaybackLevel}
-                  speed={getSpeed()}
-                />
-              )}
-            </div>
+            )}
+          </div>
 
-            {results && (
-              <ResultsIntro seconds={durationSec * getSpeed()}>
-                <Button
-                  variant="secondary"
-                  size="2xl"
-                  className="shadow-none"
-                  aria-label="Save recording"
-                  disabled={saving}
-                  onClick={save}
-                >
-                  <Download />
-                  Save
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="2xl"
-                  className="shadow-none"
-                  disabled={busy}
-                  onClick={recordAnother}
-                >
-                  Record another
-                </Button>
-              </ResultsIntro>
+          <div
+            ref={controlsRef}
+            className="relative -mt-5 flex min-h-32 w-full justify-center px-4"
+          >
+            {(live || ended) && (
+              <div
+                key="controls"
+                className={cn(
+                  "control-group is-centered flex h-24 items-center gap-md",
+                  !settled && "is-first",
+                  controlsHidden && "is-hidden",
+                )}
+              >
+                {/* Spans carry the reveal, so it never fights the buttons' own transitions. */}
+                <span>
+                  <SideButton
+                    label={ended ? "Record another" : "Start over"}
+                    icon={ended ? Mic : RotateCw}
+                    disabled={busy}
+                    onClick={ended ? recordAnother : () => ask("restart")}
+                  />
+                </span>
+                <span>
+                  <Button
+                    size="icon-4xl"
+                    className="hover-ring-primary"
+                    aria-label={!ended ? "Stop recording" : playing ? "Pause" : "Listen back"}
+                    disabled={ended && !takeUrl}
+                    onClick={ended ? togglePlayback : onStop}
+                  >
+                    <SwapIcon icon={!ended ? Square : playing ? Pause : Play} />
+                  </Button>
+                </span>
+                <span>
+                  <SideButton
+                    label={ended ? "Save recording" : "Discard recording"}
+                    icon={ended ? Download : CircleX}
+                    disabled={ended && (saving || !takeUrl)}
+                    onClick={ended ? save : () => ask("discard")}
+                  />
+                </span>
+              </div>
             )}
 
-            {!results && (
+            {!ended && pending && (
+              <ActionPanel key={pending} message={CONFIRM_COPY[pending].prompt}>
+                <Button size="2xl" autoFocus onClick={keepGoing}>
+                  Keep going
+                </Button>
+                <Button variant="secondary" size="2xl" className="shadow-none" onClick={confirm}>
+                  {CONFIRM_COPY[pending].action}
+                </Button>
+              </ActionPanel>
+            )}
+
+            {/* Hangs below the buttons, so nothing moves when it comes and goes. */}
+            {ended && !results && (
               <div
                 className={cn(
-                  "relative -mt-5 flex min-h-32 w-full justify-center px-4 transition-opacity duration-500",
+                  "control-group absolute top-26 flex flex-col items-center gap-md pb-6 transition-opacity duration-500",
                   hasResults && "opacity-0",
                 )}
               >
-                {live && (
-                  <div
-                    key="live"
-                    className={cn(
-                      "control-group is-centered flex h-24 items-center gap-md",
-                      !settled && "is-first",
-                      controlsHidden && "is-hidden",
-                    )}
+                <p
+                  role="status"
+                  className="text-center text-paragraph-regular text-muted-foreground"
+                >
+                  {describeAnalysis(analysis, takeUrl !== null)}
+                  {analysis.status === "loading" && (
+                    <span aria-hidden className="tabular-nums">
+                      {" "}
+                      {Math.round(analysis.progress * 100)}%
+                    </span>
+                  )}
+                </p>
+                {analysis.status === "failed" && (
+                  <Button
+                    variant="secondary"
+                    size="2xl"
+                    className="shadow-none"
+                    onClick={onRetryAnalysis}
                   >
-                    {/* Spans carry the reveal, so it never fights the buttons' own transitions. */}
-                    <span>
-                      <Button
-                        variant="secondary"
-                        size="icon-2xl"
-                        className="hover-ring-secondary"
-                        aria-label="Start over"
-                        onClick={() => ask("restart")}
-                      >
-                        <RotateCw />
-                      </Button>
-                    </span>
-                    <span>
-                      <Button
-                        size="icon-4xl"
-                        className="hover-ring-primary"
-                        aria-label="Stop recording"
-                        onClick={onStop}
-                      >
-                        <Square />
-                      </Button>
-                    </span>
-                    <span>
-                      <Button
-                        variant="secondary"
-                        size="icon-2xl"
-                        className="hover-ring-secondary"
-                        aria-label="Discard recording"
-                        onClick={() => ask("discard")}
-                      >
-                        <CircleX />
-                      </Button>
-                    </span>
-                  </div>
-                )}
-
-                {!ended && pending && (
-                  <ActionPanel key={pending} message={CONFIRM_COPY[pending].prompt}>
-                    <Button size="2xl" autoFocus onClick={keepGoing}>
-                      Keep going
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="2xl"
-                      className="shadow-none"
-                      onClick={confirm}
-                    >
-                      {CONFIRM_COPY[pending].action}
-                    </Button>
-                  </ActionPanel>
-                )}
-
-                {ended && (
-                  <ActionPanel
-                    key="ended"
-                    hideActions={hasResults || (waiting && !longWait)}
-                    {...describeAnalysis(analysis, takeUrl !== null)}
-                  >
-                    {analysis.status === "failed" && (
-                      <Button size="2xl" onClick={onRetryAnalysis}>
-                        Try again
-                      </Button>
-                    )}
-                    {takeUrl && (
-                      <Button
-                        variant={analysis.status === "failed" ? "secondary" : "default"}
-                        size="2xl"
-                        className={cn(analysis.status === "failed" && "shadow-none")}
-                        onClick={togglePlayback}
-                      >
-                        {playing ? <Pause /> : <Play />}
-                        {playing ? "Pause" : "Listen back"}
-                      </Button>
-                    )}
-                    <Button
-                      variant={takeUrl ? "secondary" : "default"}
-                      size="2xl"
-                      className={cn(takeUrl && "shadow-none")}
-                      disabled={busy}
-                      onClick={recordAnother}
-                    >
-                      Record another
-                    </Button>
-                    {!waiting && (
-                      <Button
-                        variant="secondary"
-                        size="2xl"
-                        className="shadow-none"
-                        onClick={onExit}
-                      >
-                        Back to home
-                      </Button>
-                    )}
-                  </ActionPanel>
+                    Try again
+                  </Button>
                 )}
               </div>
             )}
           </div>
-
-          {results && (
-            <>
-              <p role="status" className="sr-only">
-                Your results are ready.
-              </p>
-              <Results analysis={results} />
-              <div className="mx-auto mt-16 flex max-w-[1100px] justify-center md:justify-start">
-                <Button variant="secondary" size="2xl" className="shadow-none" onClick={onExit}>
-                  Back to home
-                </Button>
-              </div>
-            </>
-          )}
         </div>
+
+        {results && (
+          <div className="relative px-6 pt-4 pb-24">
+            <p role="status" className="sr-only">
+              Your results are ready.
+            </p>
+            <Results analysis={results} seconds={getDuration() * getSpeed()} />
+            <div className="mt-16 flex flex-wrap justify-center gap-sm">
+              <Button size="2xl" disabled={busy} onClick={recordAnother}>
+                Record another
+              </Button>
+              <Button variant="secondary" size="2xl" className="shadow-none" onClick={onExit}>
+                Back to home
+              </Button>
+            </div>
+          </div>
+        )}
         {results && <Footer />}
       </div>
       {results && <BottomBlur className="absolute" />}
@@ -482,39 +434,41 @@ export function RecordingStage({
   );
 }
 
-function ActionPanel({
-  message,
-  quiet = false,
-  progress,
-  hideActions = false,
-  children,
-}: {
-  message: string;
-  /** Announced, but not shown. */
-  quiet?: boolean;
-  /** 0–1 */
-  progress?: number;
-  hideActions?: boolean;
-  children: React.ReactNode;
-}) {
+/** Remounts on change, so each new icon plays its entrance. */
+function SwapIcon({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <div className="control-group relative flex flex-col items-center gap-md">
-      <p
-        role="status"
-        className={cn(
-          "text-center text-paragraph-regular text-muted-foreground",
-          quiet && "sr-only",
-        )}
-      >
+    <span key={Icon.displayName} className="icon-swap flex">
+      <Icon />
+    </span>
+  );
+}
+
+function SideButton({
+  label,
+  icon,
+  ...props
+}: { label: string; icon: LucideIcon } & React.ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant="secondary"
+      size="icon-2xl"
+      className="hover-ring-secondary"
+      aria-label={label}
+      title={label}
+      {...props}
+    >
+      <SwapIcon icon={icon} />
+    </Button>
+  );
+}
+
+function ActionPanel({ message, children }: { message: string; children: React.ReactNode }) {
+  return (
+    <div className="control-group flex flex-col items-center gap-md">
+      <p role="status" className="text-center text-paragraph-regular text-muted-foreground">
         {message}
-        {progress !== undefined && (
-          <span aria-hidden className="tabular-nums">
-            {" "}
-            {Math.round(progress * 100)}%
-          </span>
-        )}
       </p>
-      {!hideActions && <div className="flex flex-wrap justify-center gap-sm">{children}</div>}
+      <div className="flex flex-wrap justify-center gap-sm">{children}</div>
     </div>
   );
 }
