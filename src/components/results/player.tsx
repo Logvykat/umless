@@ -87,7 +87,7 @@ export function Player({
     <div
       role="group"
       aria-label="Your recording"
-      className="flex min-w-0 flex-1 items-center gap-sm rounded-full bg-primary py-3 pr-6 pl-3 text-primary-foreground md:gap-lg md:pr-8"
+      className="player-unroll flex min-w-0 flex-1 items-center gap-sm rounded-full bg-primary py-3 pr-6 pl-3 text-primary-foreground md:gap-lg md:pr-8"
     >
       <Button
         variant="secondary"

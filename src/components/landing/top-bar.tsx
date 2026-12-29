@@ -11,8 +11,7 @@ interface TopBarProps {
   solid?: boolean;
   /** Translucent and blurred, for when content scrolls behind the bar in its own scroller. */
   frosted?: boolean;
-  /** Turns the logo into a way back to the landing page. */
-  onHome?: () => void;
+  onHome: () => void;
 }
 
 export function TopBar({ solid = false, frosted = false, onHome }: TopBarProps) {
@@ -46,12 +45,17 @@ export function TopBar({ solid = false, frosted = false, onHome }: TopBarProps) 
         backgroundColor: solid && !frosted ? "var(--background)" : "var(--nav-bg)",
       }}
     >
-      <Brand onHome={onHome}>
+      <button
+        type="button"
+        aria-label="Umless, back to home"
+        className="flex cursor-pointer items-center gap-2.5 rounded-lg"
+        onClick={onHome}
+      >
         <Logo className={cn("shrink-0 transition-all duration-[250ms]", isScrolled ? "size-8" : "size-9")} />
         <span className={cn("font-display font-semibold text-foreground transition-all duration-[250ms]", isScrolled ? "text-[15px]" : "text-[17px]")}>
           Umless
         </span>
-      </Brand>
+      </button>
 
       <div className="flex items-center gap-3">
         <Button
@@ -75,20 +79,5 @@ export function TopBar({ solid = false, frosted = false, onHome }: TopBarProps) 
         </Button>
       </div>
     </nav>
-  );
-}
-
-function Brand({ onHome, children }: { onHome?: () => void; children: React.ReactNode }) {
-  const className = "flex items-center gap-2.5";
-  if (!onHome) return <div className={className}>{children}</div>;
-  return (
-    <button
-      type="button"
-      aria-label="Umless, back to home"
-      className={cn(className, "cursor-pointer rounded-lg")}
-      onClick={onHome}
-    >
-      {children}
-    </button>
   );
 }

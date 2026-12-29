@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BottomBlur } from "@/components/landing/bottom-blur";
 import { WipBanner } from "@/components/landing/wip-banner";
 import { TopBar } from "@/components/landing/top-bar";
 import { Hero } from "@/components/landing/hero";
@@ -8,7 +9,10 @@ import { Features } from "@/components/landing/features";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { Closer } from "@/components/landing/closer";
 import { Footer } from "@/components/landing/footer";
-import { RecordingStage } from "@/components/recording/recording-stage";
+import {
+  RecordingStage,
+  type RecordingStageHandle,
+} from "@/components/recording/recording-stage";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { useMicLevel } from "@/hooks/useMicLevel";
 import { useMicPermission } from "@/hooks/useMicPermission";
@@ -32,6 +36,7 @@ export default function Home() {
   const { status, blockReason, requestPermission } = useMicPermission();
   const stopwatch = useStopwatch();
   const streamRef = useRef<MediaStream | null>(null);
+  const stageRef = useRef<RecordingStageHandle>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const recorder = useAudioRecorder();
   const micLevel = useMicLevel();
@@ -122,6 +127,11 @@ export default function Home() {
     stopwatch.restart();
   };
 
+  const handleHome = () => {
+    if (view === "landing") window.scrollTo({ top: 0, behavior: "smooth" });
+    else stageRef.current?.requestExit();
+  };
+
   const cta = { onRecord: handleRecord, status, blockReason };
 
   return (
@@ -134,7 +144,7 @@ export default function Home() {
       <TopBar
         solid={!landingActive}
         frosted={showsResults}
-        onHome={view === "ended" && !leaving ? handleExit : undefined}
+        onHome={handleHome}
       />
       <div
         className={cn("landing-content flex flex-col flex-1", !landingActive && "is-away")}
@@ -148,24 +158,11 @@ export default function Home() {
         </main>
         <Footer />
       </div>
-      {/* Sticky blur panel */}
-      {(landingActive || showsResults) && (
-        <div
-          className={cn(
-            "fixed bottom-0 left-0 right-0 h-24 pointer-events-none",
-            showsResults ? "z-45" : "z-30"
-          )}
-          style={{
-            backdropFilter: "blur(20px)",
-            WebkitBackdropFilter: "blur(24px)",
-            maskImage: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,1))",
-            WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,1))",
-            background: "transparent",
-          }}
-        />
-      )}
+      {landingActive && <BottomBlur className="fixed" />}
       {view !== "landing" && (
         <RecordingStage
+          ref={stageRef}
+          getReplayLevel={speech.getReplayLevel}
           stopwatch={stopwatch}
           getVoiceLevel={micLevel.getLevel}
           takeUrl={takeUrl}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { DitheredWordmark } from "./dithered-wordmark";
 import { Link } from "@/components/ui/link";
 
 const PORTFOLIO_URL = "https://kateryna-logvynenko.notion.site/";
@@ -18,7 +19,7 @@ export function Footer() {
   return (
     <footer
       ref={ref}
-      className={`bg-primary text-primary-foreground overflow-hidden${isRevealed ? " is-revealed" : ""}`}
+      className={`relative z-40 bg-primary text-primary-foreground overflow-hidden${isRevealed ? " is-revealed" : ""}`}
     >
       <div className="flex flex-col items-center pt-[64px] pb-[64px] reveal-unit">
         <div className="w-full max-w-[1100px] px-7 md:px-0 flex flex-col gap-[32px]">
@@ -47,13 +48,9 @@ export function Footer() {
           </div>
 
           {/* Ghost wordmark — hidden on mobile */}
-          <p
-            className="hidden md:block dithered-wordmark font-sans font-semibold text-center whitespace-nowrap leading-none select-none"
-            aria-hidden
-            style={{ fontSize: "313px", marginLeft: "-0.04em" }}
-          >
-            Umless
-          </p>
+          <div className="hidden md:block">
+            <DitheredWordmark text="Umless" className="font-sans font-semibold text-wordmark-dot" />
+          </div>
 
         </div>
       </div>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { analyseSpeech, type Analysis } from "@/lib/analysis";
-import { decodeSpeech } from "@/lib/analysis/audio";
+import { decodeSpeech, describeWaveform } from "@/lib/analysis/audio";
 import type {
   TranscriberRequest,
   TranscriberResponse,
@@ -12,9 +12,11 @@ export type AnalysisState =
   | { status: "idle" }
   /** The page is still fetching the speech model. */
   | { status: "loading"; progress: number }
-  | { status: "analysing"; progress: number }
+  | { status: "analysing"; progress: number; step: number }
   | { status: "done"; analysis: Analysis }
   | { status: "failed" };
+
+const REPLAY_STEP_MS = 90;
 
 export function useSpeechAnalysis() {
   const [state, setState] = useState<AnalysisState>({ status: "idle" });
@@ -23,6 +25,7 @@ export function useSpeechAnalysis() {
   const nextJobRef = useRef(1);
   const audioRef = useRef<Blob | null>(null);
   const samplesRef = useRef<Float32Array | null>(null);
+  const waveformRef = useRef<number[]>([]);
   const modelRef = useRef({ ready: false, progress: 0 });
 
   const getWorker = useCallback(() => {
@@ -38,7 +41,7 @@ export function useSpeechAnalysis() {
         if (!jobRef.current) return; // loading quietly in the background
         setState(
           ready
-            ? { status: "analysing", progress: 0 }
+            ? { status: "analysing", progress: 0, step: 0 }
             : { status: "loading", progress: data.progress }
         );
         return;
@@ -46,7 +49,7 @@ export function useSpeechAnalysis() {
       // A failed background load is retried when there's something to analyse.
       if (data.job === null || data.job !== jobRef.current) return;
       if (data.type === "progress") {
-        setState({ status: "analysing", progress: data.progress });
+        setState({ status: "analysing", progress: data.progress, step: data.step });
       } else if (data.type === "done" && samplesRef.current) {
         jobRef.current = 0;
         setState({
@@ -89,13 +92,14 @@ export function useSpeechAnalysis() {
       audioRef.current = audio;
       setState(
         modelRef.current.ready
-          ? { status: "analysing", progress: 0 }
+          ? { status: "analysing", progress: 0, step: 0 }
           : { status: "loading", progress: modelRef.current.progress }
       );
       try {
         const samples = await decodeSpeech(audio);
         if (jobRef.current !== job) return;
         samplesRef.current = samples;
+        waveformRef.current = describeWaveform(samples);
         const copy = samples.slice(); // the worker takes ownership of what it's sent
         send({ type: "transcribe", job, samples: copy }, [copy.buffer]);
       } catch (error) {
@@ -108,6 +112,13 @@ export function useSpeechAnalysis() {
     [send]
   );
 
+  /** The take's own loudness, replayed fast: what the voice dots show while Umless listens. */
+  const getReplayLevel = useCallback(() => {
+    const waveform = waveformRef.current;
+    if (waveform.length === 0) return 0;
+    return waveform[Math.floor(performance.now() / REPLAY_STEP_MS) % waveform.length];
+  }, []);
+
   const retry = useCallback(() => {
     if (audioRef.current) analyse(audioRef.current);
   }, [analyse]);
@@ -118,6 +129,7 @@ export function useSpeechAnalysis() {
     jobRef.current = 0;
     audioRef.current = null;
     samplesRef.current = null;
+    waveformRef.current = [];
     setState({ status: "idle" });
   }, [send]);
 
@@ -130,7 +142,7 @@ export function useSpeechAnalysis() {
   );
 
   return useMemo(
-    () => ({ state, prepare, analyse, retry, reset }),
-    [state, prepare, analyse, retry, reset]
+    () => ({ state, prepare, analyse, retry, reset, getReplayLevel }),
+    [state, prepare, analyse, retry, reset, getReplayLevel]
   );
 }

@@ -232,6 +232,8 @@
   --line-height-paragraph-mini:  16px;
   --font-size-paragraph-title:   18px;
   --line-height-paragraph-title: 32px;
+  --font-size-page-title:   60px; /* between heading-1 and heading-2: a page, not a hero */
+  --line-height-page-title: 64px;
   --font-size-metric:   88px;
   --line-height-metric: 88px;
   --font-size-transcript:   20px;
@@ -270,7 +272,6 @@
   --dot-pattern-light-bg:     var(--alpha-black-20);
   --dot-pattern-dark-bg:      var(--alpha-black-5);
   --timer-track:              var(--alpha-black-10);
-  --wordmark-bg:              var(--alpha-white-5);
   --wordmark-dot:             var(--alpha-white-30);
   --section-bg:               var(--muted);
   --card-result-bg:           var(--card);
@@ -282,6 +283,8 @@
   :root {
     --font-size-heading-1:    48px;
     --line-height-heading-1:  54px;
+    --font-size-page-title:   40px;
+    --line-height-page-title: 46px;
     --font-size-heading-2:    32px;
     --line-height-heading-2:  46px;
     --font-size-heading-3:    24px;
@@ -333,6 +336,7 @@
   --color-nav-bg:          var(--nav-bg);
   --color-dot-pattern:     var(--dot-pattern);
   --color-timer-track:     var(--timer-track);
+  --color-wordmark-dot:    var(--wordmark-dot);
   --color-section-bg:      var(--section-bg);
   --color-card-result-bg:  var(--card-result-bg);
   --color-card-working-bg: var(--card-working-bg);
@@ -404,6 +408,9 @@
 
   --text-paragraph-title: var(--font-size-paragraph-title);
   --text-paragraph-title--line-height: var(--line-height-paragraph-title);
+
+  --text-page-title: var(--font-size-page-title);
+  --text-page-title--line-height: var(--line-height-page-title);
 
   --text-metric: var(--font-size-metric);
   --text-metric--line-height: var(--line-height-metric);
@@ -516,16 +523,6 @@
   }
 }
 
-/* Footer wordmark in the timer ring's dither: 2px dots on a 4px grid. */
-.dithered-wordmark {
-  color: transparent;
-  background-color: var(--wordmark-bg);
-  background-image: radial-gradient(circle, var(--wordmark-dot) 0.9px, transparent 1.15px);
-  background-size: 4px 4px;
-  background-clip: text;
-  -webkit-background-clip: text;
-}
-
 /* ─── RECORDING FLOW ──────────────────────────────────────────────────── */
 /* Landing blurs back, the stage fades in, then ring and controls settle.   */
 .stage-screen {
@@ -536,7 +533,7 @@
   min-height: 100svh;
   padding-top: var(--space-raw-24);
 }
-/* Bows out like the landing page does, then the results take over. */
+/* The ring shrinks up to where the player is about to unroll. */
 .stage-screen.is-away { opacity: 0; }
 
 /* As faint as the recording screen at rest: this page is for reading. */
@@ -569,6 +566,12 @@
 }
 @keyframes stage-ring-in {
   from { opacity: 0; transform: scale(0.92); filter: blur(12px); }
+}
+@keyframes player-unroll {
+  from {
+    clip-path: inset(0 calc(100% - var(--unroll-from) - 40px) 0 calc(var(--unroll-from) - 40px) round 40px);
+  }
+  to { clip-path: inset(0 0 round 40px); }
 }
 @keyframes reveal-from-below {
   from { opacity: 0; transform: translateY(12px); }
@@ -621,9 +624,18 @@
     transition-delay: 0ms;
   }
   .stage-screen {
-    transition: opacity 350ms ease-out, filter 350ms ease-out; /* SWAP_MS */
+    transition: opacity 350ms ease-in, transform 450ms cubic-bezier(0.5, 0, 0.8, 0.4); /* SWAP_MS */
   }
-  .stage-screen.is-away { filter: blur(16px); }
+  .stage-screen.is-away { transform: translateY(-20svh) scale(0.18); }
+  .stage-screen.is-away .control-group { opacity: 0; transition: opacity 150ms ease-out; }
+  /* Opens from the middle of the page, where the ring went. */
+  .player-unroll {
+    --unroll-from: 50%;
+    animation: player-unroll 800ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  @media (min-width: 768px) {
+    .player-unroll { --unroll-from: 73%; } /* two buttons share its row */
+  }
   .milestone-marker {
     /* overshoots, then settles */
     transition: transform 700ms cubic-bezier(0.34, 3.2, 0.5, 1), opacity 300ms ease-out;

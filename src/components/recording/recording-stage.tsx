@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { CircleX, Download, Pause, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIdle } from "@/hooks/useIdle";
+import { useScan } from "@/hooks/useScan";
 import type { AnalysisState } from "@/hooks/useSpeechAnalysis";
 import type { Stopwatch } from "@/hooks/useStopwatch";
 import { saveRecording } from "@/lib/save-recording";
 import { cn } from "@/lib/utils";
+import { BottomBlur } from "@/components/landing/bottom-blur";
 import { DotPattern } from "@/components/landing/dot-pattern";
 import { Footer } from "@/components/landing/footer";
 import { Player } from "@/components/results/player";
@@ -16,7 +18,10 @@ import { TimerRing } from "./timer-ring";
 import { VoiceField } from "./voice-field";
 
 const CONTROLS_IDLE_MS = 4000;
-const SWAP_MS = 350; // keep in sync with .stage-screen
+const FINISH_MS = 750; // lets the ring run to the end of the take first
+const SWAP_MS = 400; // keep in sync with .stage-screen
+/** A short wait needs no buttons; a long one shouldn't feel like a trap. */
+const LONG_WAIT_MS = 6000;
 
 /** Both actions throw the take away, so both pause first and ask. */
 type PendingAction = "discard" | "restart";
@@ -42,21 +47,30 @@ function describeAnalysis(state: AnalysisState, hasAudio: boolean) {
     case "analysing":
       return {
         message: "Listening back to your take…",
-        progress: state.progress,
         note: WHISPER_NOTE,
       };
     case "failed":
       return { message: "The analysis didn't work this time. Your take is still here." };
+    case "done":
+      return { message: "Listening back to your take…" };
     default:
       // The results speak for themselves; only screen readers need telling.
       return { message: "Your results are ready.", quiet: true };
   }
 }
 
+export interface RecordingStageHandle {
+  /** Leaves the stage, asking first if a recording would be lost midway. */
+  requestExit: () => void;
+}
+
 interface RecordingStageProps {
+  ref?: React.Ref<RecordingStageHandle>;
   stopwatch: Stopwatch;
   /** Live mic loudness, 0–1. */
   getVoiceLevel: () => number;
+  /** The finished take's loudness, replayed while it is being analysed. */
+  getReplayLevel: () => number;
   /** Object URL of the finished take, if there is audio to play. */
   takeUrl: string | null;
   ended: boolean;
@@ -75,8 +89,10 @@ interface RecordingStageProps {
 }
 
 export function RecordingStage({
+  ref,
   stopwatch,
   getVoiceLevel,
+  getReplayLevel,
   takeUrl,
   ended,
   analysis,
@@ -97,6 +113,16 @@ export function RecordingStage({
   const [settled, setSettled] = useState(false);
   const live = !ended && !pending;
   const hasResults = ended && analysis.status === "done";
+  const waiting = ended && (analysis.status === "loading" || analysis.status === "analysing");
+  const [longWait, setLongWait] = useState(false);
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setLongWait(true), LONG_WAIT_MS);
+    return () => {
+      clearTimeout(timer);
+      setLongWait(false);
+    };
+  }, [waiting]);
 
   const controlsHidden = useIdle(CONTROLS_IDLE_MS, live);
   const { getElapsedMs, getSpeed } = stopwatch;
@@ -106,11 +132,13 @@ export function RecordingStage({
   const [saving, setSaving] = useState(false);
 
   // While the take plays (or sits paused midway), the ring doubles as its progress.
+  // While Umless listens, it shows how far into the take it has got.
+  const getScan = useScan(analysis);
   const getDisplayMs = useCallback(() => {
     const audio = audioRef.current;
     const midway = audio && !audio.ended && (!audio.paused || audio.currentTime > 0);
-    return midway ? audio.currentTime * 1000 * getSpeed() : getElapsedMs();
-  }, [getElapsedMs, getSpeed]);
+    return midway ? audio.currentTime * 1000 * getSpeed() : getElapsedMs() * (ended ? getScan() : 1);
+  }, [getElapsedMs, getSpeed, getScan, ended]);
 
   // A detached audio element keeps playing, so silence it on the way out.
   useEffect(() => {
@@ -127,19 +155,23 @@ export function RecordingStage({
 
   useEffect(() => {
     stageRef.current?.focus({ preventScroll: true });
-  }, []);
+  }, [ended]);
 
-  // The ring fades out first, then the results take its place.
+  // The ring finishes its lap, shrinks away, and the player unrolls in its place.
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const [ringAway, setRingAway] = useState(false);
   const [swapped, setSwapped] = useState(false);
   useEffect(() => {
     if (!hasResults) return;
-    const timer = setTimeout(() => {
+    const away = setTimeout(() => setRingAway(true), FINISH_MS);
+    const swap = setTimeout(() => {
       setSwapped(true);
       scrollerRef.current?.focus({ preventScroll: true }); // so arrow keys scroll it
-    }, SWAP_MS);
+    }, FINISH_MS + SWAP_MS);
     return () => {
-      clearTimeout(timer);
+      clearTimeout(away);
+      clearTimeout(swap);
+      setRingAway(false);
       setSwapped(false);
     };
   }, [hasResults]);
@@ -180,11 +212,17 @@ export function RecordingStage({
     }
   };
 
+  const requestExit = () => {
+    if (leaving) return;
+    if (ended) onExit();
+    else if (!pending) ask("discard");
+  };
+  useImperativeHandle(ref, () => ({ requestExit }));
+
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key !== "Escape" || leaving) return;
-    if (ended) onExit();
-    else if (pending) keepGoing();
-    else ask("discard");
+    if (pending && !ended) keepGoing();
+    else requestExit();
   };
 
   return (
@@ -202,10 +240,14 @@ export function RecordingStage({
       <div
         className={cn(
           "absolute inset-0 transition-opacity duration-700",
-          hasResults && "opacity-0",
+          ringAway && "opacity-0",
         )}
       >
-        <VoiceField getLevel={getVoiceLevel} active={live} originRef={ringRef} />
+        <VoiceField
+          getLevel={ended ? getReplayLevel : getVoiceLevel}
+          active={live || waiting}
+          originRef={ringRef}
+        />
       </div>
 
       {ended && takeUrl && (
@@ -224,7 +266,7 @@ export function RecordingStage({
         className="absolute inset-0 overflow-x-hidden overflow-y-auto outline-none"
       >
         {!results && (
-          <div className={cn("stage-screen", hasResults && "is-away")}>
+          <div className={cn("stage-screen", ringAway && "is-away")}>
             <div ref={ringRef} className="recording-stage-ring relative">
               <TimerRing getElapsedMs={getDisplayMs} />
             </div>
@@ -287,7 +329,11 @@ export function RecordingStage({
               )}
 
               {ended && (
-                <ActionPanel key="ended" {...describeAnalysis(analysis, takeUrl !== null)}>
+                <ActionPanel
+                  key="ended"
+                  hideActions={hasResults || (waiting && !longWait)}
+                  {...describeAnalysis(analysis, takeUrl !== null)}
+                >
                   {analysis.status === "failed" && (
                     <Button size="2xl" onClick={onRetryAnalysis}>
                       Try again
@@ -298,7 +344,6 @@ export function RecordingStage({
                       variant={analysis.status === "failed" ? "secondary" : "default"}
                       size="2xl"
                       className={cn(analysis.status === "failed" && "shadow-none")}
-                      autoFocus
                       onClick={togglePlayback}
                     >
                       {playing ? <Pause /> : <Play />}
@@ -314,9 +359,11 @@ export function RecordingStage({
                   >
                     Record another
                   </Button>
-                  <Button variant="secondary" size="2xl" className="shadow-none" onClick={onExit}>
-                    Back to home
-                  </Button>
+                  {!waiting && (
+                    <Button variant="secondary" size="2xl" className="shadow-none" onClick={onExit}>
+                      Back to home
+                    </Button>
+                  )}
                 </ActionPanel>
               )}
             </div>
@@ -325,7 +372,7 @@ export function RecordingStage({
 
         {results && (
           <>
-            <div className="relative px-6 pt-36 pb-24">
+            <div className="relative px-6 pt-36 pb-24 md:pt-44">
               <DotPattern fadeBottom className="results-dots" />
               <div className="relative">
                 <p role="status" className="sr-only">
@@ -341,7 +388,7 @@ export function RecordingStage({
                       waveform={results.waveform}
                       speed={getSpeed()}
                     />
-                    <div className="flex gap-md">
+                    <div className="flex gap-md" data-reveal-child data-stagger-index="3">
                       <Button
                         variant="secondary"
                         size="2xl"
@@ -376,6 +423,7 @@ export function RecordingStage({
           </>
         )}
       </div>
+      {results && <BottomBlur className="absolute" />}
     </section>
   );
 }
@@ -385,6 +433,7 @@ function ActionPanel({
   quiet = false,
   progress,
   note,
+  hideActions = false,
   children,
 }: {
   message: string;
@@ -393,6 +442,7 @@ function ActionPanel({
   /** 0–1 */
   progress?: number;
   note?: string;
+  hideActions?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -412,11 +462,21 @@ function ActionPanel({
           </span>
         )}
       </p>
-      <div className="flex flex-wrap justify-center gap-sm">{children}</div>
       {note && (
-        <p className="absolute top-full mt-md w-full max-w-[440px] pb-6 text-center text-paragraph-small text-balance text-muted-foreground">
+        <p className="max-w-[440px] text-center text-paragraph-small text-balance text-muted-foreground">
           {note}
         </p>
+      )}
+      {!hideActions && (
+        // Below a note they hang free, so the ring doesn't jump when they arrive.
+        <div
+          className={cn(
+            "flex w-max max-w-[calc(100vw-32px)] flex-wrap justify-center gap-sm",
+            note && "absolute top-full mt-md pb-6",
+          )}
+        >
+          {children}
+        </div>
       )}
     </div>
   );

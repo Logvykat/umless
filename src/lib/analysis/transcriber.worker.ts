@@ -28,7 +28,8 @@ export type TranscriberRequest =
 export type TranscriberResponse =
   | { type: "loading"; progress: number }
   | { type: "ready" }
-  | { type: "progress"; job: number; progress: number }
+  /** `step` is the share one piece takes, so the page can move smoothly in between. */
+  | { type: "progress"; job: number; progress: number; step: number }
   | { type: "done"; job: number; transcript: string }
   | { type: "error"; job: number | null; message: string };
 
@@ -95,7 +96,9 @@ function load() {
 async function transcribe(job: number, samples: Float32Array) {
   const { processor, tokenizer, model, prompt } = await load();
   const pieces = splitSpeech(samples);
+  const step = 1 / pieces.length;
   const texts: string[] = [];
+  post({ type: "progress", job, progress: 0, step });
   for (const [i, piece] of pieces.entries()) {
     if (job !== currentJob) return;
     if (!isSilent(piece)) {
@@ -108,7 +111,7 @@ async function transcribe(job: number, samples: Float32Array) {
       const ids = output.tolist()[0].slice(prompt.length);
       texts.push(tokenizer.decode(ids, { skip_special_tokens: true }).trim());
     }
-    post({ type: "progress", job, progress: (i + 1) / pieces.length });
+    post({ type: "progress", job, progress: (i + 1) * step, step });
     // Lets a cancel message in between two pieces.
     await new Promise((resolve) => setTimeout(resolve));
   }

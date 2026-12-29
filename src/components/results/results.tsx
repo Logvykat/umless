@@ -65,16 +65,14 @@ export function Results({
   return (
     <section className="is-revealed mx-auto w-full max-w-[1100px]">
       <h2
-        className="mb-10 text-center font-display text-heading-1 font-semibold tracking-[-1.5px] text-balance md:mb-14"
+        className="mb-10 text-center font-display text-page-title font-semibold tracking-[-1.5px] text-balance md:mb-12"
         data-reveal-child
         data-stagger-index="0"
       >
         The honest playback
       </h2>
 
-      <div className="mb-8" data-reveal-child data-stagger-index="1">
-        {children}
-      </div>
+      <div className="mb-8">{children}</div>
 
       {analysis.outcome === "ok" ? (
         <Findings analysis={analysis} />
