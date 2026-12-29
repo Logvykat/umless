@@ -266,6 +266,8 @@
   --dot-pattern-light-bg:     var(--alpha-black-20);
   --dot-pattern-dark-bg:      var(--alpha-black-5);
   --timer-track:              var(--alpha-black-10);
+  --wordmark-bg:              var(--alpha-white-5);
+  --wordmark-dot:             var(--alpha-white-30);
   --section-bg:               var(--muted);
   --card-result-bg:           var(--card);
   --card-working-bg:          var(--muted);
@@ -498,6 +500,90 @@
 
   .pill-carousel:hover {
     animation-play-state: paused;
+  }
+}
+
+/* Footer wordmark in the timer ring's dither: 2px dots on a 4px grid. */
+.dithered-wordmark {
+  color: transparent;
+  background-color: var(--wordmark-bg);
+  background-image: radial-gradient(circle, var(--wordmark-dot) 0.9px, transparent 1.15px);
+  background-size: 4px 4px;
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+/* ─── RECORDING FLOW ──────────────────────────────────────────────────── */
+/* Landing blurs back, the stage fades in, then ring and controls settle.   */
+.timer-ring {
+  /* 440px as designed; shrinks for phones and short windows. */
+  width: min(440px, calc(100vw - 32px), max(260px, calc(100svh - 270px)));
+}
+
+/* Quiet centre, dots building toward the edges (Figma: blurred white discs). */
+.recording-stage-dots {
+  opacity: var(--voice-level, 1);
+  mask-image: radial-gradient(circle at 50% 54%, transparent 220px, black 640px);
+}
+
+.landing-content.is-away {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.collapsible {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.collapsible.is-collapsed {
+  grid-template-rows: 0fr;
+}
+
+.recording-stage.is-leaving {
+  opacity: 0;
+}
+
+@keyframes stage-fade {
+  from { opacity: 0; }
+}
+@keyframes stage-ring-in {
+  from { opacity: 0; transform: scale(0.92); filter: blur(12px); }
+}
+@keyframes stage-rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+/* A reached milestone stays a little bigger, so progress reads at a glance. */
+.milestone-marker.is-reached {
+  transform: scale(1.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-content {
+    transition: opacity 400ms ease-out, filter 400ms ease-out, visibility 0s;
+  }
+  .landing-content.is-away {
+    filter: blur(16px);
+    transition: opacity 400ms ease-out, filter 400ms ease-out, visibility 0s 400ms;
+  }
+  .collapsible {
+    transition: grid-template-rows 400ms ease-out;
+  }
+  .recording-stage {
+    animation: stage-fade 400ms ease-out backwards;
+    transition: opacity 350ms ease-out;
+  }
+  .recording-stage-ring {
+    animation: stage-ring-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms backwards;
+  }
+  .recording-stage-controls {
+    animation: stage-rise 450ms ease-out 450ms backwards;
+  }
+  .control-swap {
+    animation: stage-rise 250ms ease-out backwards;
+  }
+  .milestone-marker {
+    /* overshoots, then settles */
+    transition: transform 700ms cubic-bezier(0.34, 3.2, 0.5, 1), opacity 300ms ease-out;
   }
 }
 

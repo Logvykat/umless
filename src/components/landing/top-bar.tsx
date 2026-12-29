@@ -6,7 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { cn } from "@/lib/utils";
 
-export function TopBar() {
+interface TopBarProps {
+  /** Opaque background, for when dots sit right behind the bar. */
+  solid?: boolean;
+}
+
+export function TopBar({ solid = false }: TopBarProps) {
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -33,7 +38,7 @@ export function TopBar() {
           : "py-5 md:py-8 border-b border-border"
       )}
       style={{
-        backgroundColor: "var(--color-nav-bg)",
+        backgroundColor: solid ? "var(--background)" : "var(--nav-bg)",
       }}
     >
       <div className="flex items-center gap-2.5">

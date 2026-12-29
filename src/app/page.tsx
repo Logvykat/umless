@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
 import { WipBanner } from "@/components/landing/wip-banner";
 import { TopBar } from "@/components/landing/top-bar";
 import { Hero } from "@/components/landing/hero";
@@ -7,32 +8,159 @@ import { Features } from "@/components/landing/features";
 import { HowItWorks } from "@/components/landing/how-it-works";
 import { Closer } from "@/components/landing/closer";
 import { Footer } from "@/components/landing/footer";
+import { RecordingStage } from "@/components/recording/recording-stage";
+import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { useMicPermission } from "@/hooks/useMicPermission";
+import { useStopwatch } from "@/hooks/useStopwatch";
+import { cn } from "@/lib/utils";
 
-export default function LandingPage() {
-  const handleRecord = () => console.log("start recording clicked");
+/**
+ * landing ──record──▶ recording ──stop──▶ ended
+ *    ▲                    │                 │
+ *    └──────discard───────┴──────done───────┘
+ */
+type View = "landing" | "recording" | "ended";
+
+const STAGE_EXIT_MS = 350; // keep in sync with .recording-stage.is-leaving
+
+export default function Home() {
+  const [view, setView] = useState<View>("landing");
+  const [leaving, setLeaving] = useState(false);
+  const [takeUrl, setTakeUrl] = useState<string | null>(null);
+  const { status, blockReason, requestPermission } = useMicPermission();
+  const stopwatch = useStopwatch();
+  const streamRef = useRef<MediaStream | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const recorder = useAudioRecorder();
+
+  const landingActive = view === "landing" || leaving;
+  const isRequesting = status === "requesting";
+
+  const releaseStream = useCallback(() => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }, []);
+
+  // Safety net: no lingering mic indicator if the page unmounts mid-session.
+  useEffect(() => releaseStream, [releaseStream]);
+
+  // The take lives only in memory: free it once it's replaced or left behind.
+  useEffect(() => {
+    if (!takeUrl) return;
+    return () => URL.revokeObjectURL(takeUrl);
+  }, [takeUrl]);
+
+  useEffect(() => {
+    if (view === "landing") return;
+    const root = document.documentElement;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = "";
+    };
+  }, [view]);
+
+  const handleStop = async () => {
+    stopwatch.pause();
+    const audio = await recorder.stop();
+    if (!audio) return; // already finishing, or discarded meanwhile
+    releaseStream();
+    setTakeUrl(audio.size > 0 ? URL.createObjectURL(audio) : null);
+    setView("ended");
+  };
+
+  const handleExit = () => {
+    stopwatch.pause();
+    recorder.discard();
+    releaseStream();
+    setLeaving(true);
+    setTimeout(() => {
+      setLeaving(false);
+      setView("landing");
+      setTakeUrl(null);
+      triggerRef.current?.focus({ preventScroll: true });
+    }, STAGE_EXIT_MS);
+  };
+
+  const handleRecord = async () => {
+    if (view === "landing") triggerRef.current = document.activeElement as HTMLElement;
+    const stream = await requestPermission();
+    if (!stream) {
+      // Mic was lost between takes: the landing CTA explains why.
+      if (view === "ended") handleExit();
+      return;
+    }
+    streamRef.current = stream;
+    recorder.start(stream, handleStop);
+    stopwatch.restart();
+    setTakeUrl(null);
+    setView("recording");
+  };
+
+  const handlePause = () => {
+    stopwatch.pause();
+    recorder.pause();
+  };
+
+  const handleResume = () => {
+    stopwatch.resume();
+    recorder.resume();
+  };
+
+  const handleRestart = () => {
+    if (streamRef.current) recorder.start(streamRef.current, handleStop);
+    stopwatch.restart();
+  };
+
+  const cta = { onRecord: handleRecord, isRequesting, blockReason };
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <WipBanner />
-      <TopBar />
-      <main className="flex flex-col flex-1">
-        <Hero onRecord={handleRecord} />
-        <Features />
-        <HowItWorks />
-        <Closer onRecord={handleRecord} />
-      </main>
-      <Footer />
+      <div className={cn("collapsible", !landingActive && "is-collapsed")} inert={!landingActive}>
+        <div className="overflow-hidden">
+          <WipBanner />
+        </div>
+      </div>
+      <TopBar solid={!landingActive} />
+      <div
+        className={cn("landing-content flex flex-col flex-1", !landingActive && "is-away")}
+        inert={!landingActive}
+      >
+        <main className="flex flex-col flex-1">
+          <Hero {...cta} />
+          <Features />
+          <HowItWorks />
+          <Closer {...cta} />
+        </main>
+        <Footer />
+      </div>
       {/* Sticky blur panel */}
-      <div 
-        className="fixed bottom-0 left-0 right-0 h-24 pointer-events-none z-50"
-        style={{
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(24px)",
-          maskImage: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,1))",
-          WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,1))",
-          background: "transparent"
-        }}
-      />
+      {landingActive && (
+        <div
+          className="fixed bottom-0 left-0 right-0 h-24 pointer-events-none z-30"
+          style={{
+            backdropFilter: "blur(20px)",
+            WebkitBackdropFilter: "blur(24px)",
+            maskImage: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,1))",
+            WebkitMaskImage: "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,1))",
+            background: "transparent",
+          }}
+        />
+      )}
+      {view !== "landing" && (
+        <RecordingStage
+          stopwatch={stopwatch}
+          takeUrl={takeUrl}
+          ended={view === "ended"}
+          leaving={leaving}
+          busy={isRequesting}
+          onPause={handlePause}
+          onResume={handleResume}
+          onStop={handleStop}
+          onRestart={handleRestart}
+          onRecordAnother={handleRecord}
+          onExit={handleExit}
+        />
+      )}
     </div>
   );
 }

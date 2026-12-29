@@ -1,16 +1,12 @@
 "use client";
 
-import { Clock4, Globe } from "lucide-react";
+import { Globe } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { DotPattern } from "./dot-pattern";
+import { RecordCta, type RecordCtaProps } from "./record-cta";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
-interface HeroProps {
-  onRecord: () => void;
-}
-
-export function Hero({ onRecord }: HeroProps) {
+export function Hero(cta: RecordCtaProps) {
   const { ref, isRevealed } = useScrollReveal({ immediate: true, delay: 150 });
 
   return (
@@ -55,14 +51,7 @@ export function Hero({ onRecord }: HeroProps) {
         </p>
 
         <span data-reveal-child data-stagger-index="3">
-          <Button
-            variant="default"
-            size="2xl"
-            disabled
-          >
-          Recording is coming soon
-          <Clock4 />
-         </Button>
+          <RecordCta {...cta} />
         </span>
 
       </div>

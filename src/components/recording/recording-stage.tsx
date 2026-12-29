@@ -1,0 +1,246 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { CircleX, Pause, Play, RotateCw, Square } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DotPattern } from "@/components/landing/dot-pattern";
+import { useIdle } from "@/hooks/useIdle";
+import type { Stopwatch } from "@/hooks/useStopwatch";
+import { cn } from "@/lib/utils";
+import { TimerRing } from "./timer-ring";
+
+const CONTROLS_IDLE_MS = 4000;
+
+/** Both actions throw the take away, so both pause first and ask. */
+type PendingAction = "discard" | "restart";
+
+const CONFIRM_COPY: Record<PendingAction, { prompt: string; action: string }> = {
+  discard: { prompt: "Paused. Discard this take?", action: "Discard" },
+  restart: { prompt: "Paused. Start over from zero?", action: "Start over" },
+};
+
+interface RecordingStageProps {
+  stopwatch: Stopwatch;
+  /** Object URL of the finished take, if there is audio to play. */
+  takeUrl: string | null;
+  ended: boolean;
+  /** True while the exit animation plays, just before unmount. */
+  leaving: boolean;
+  /** Blocks "Record another" while the mic is being re-acquired. */
+  busy: boolean;
+  onPause: () => void;
+  onResume: () => void;
+  onStop: () => void;
+  onRestart: () => void;
+  onRecordAnother: () => void;
+  onExit: () => void;
+}
+
+export function RecordingStage({
+  stopwatch,
+  takeUrl,
+  ended,
+  leaving,
+  busy,
+  onPause,
+  onResume,
+  onStop,
+  onRestart,
+  onRecordAnother,
+  onExit,
+}: RecordingStageProps) {
+  const stageRef = useRef<HTMLElement>(null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
+  const live = !ended && !pending;
+  const controlsHidden = useIdle(CONTROLS_IDLE_MS, live);
+  const { getElapsedMs, getSpeed } = stopwatch;
+
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+
+  // While the take plays (or sits paused midway), the ring doubles as its progress.
+  const getDisplayMs = useCallback(() => {
+    const audio = audioRef.current;
+    const midway = audio && !audio.ended && (!audio.paused || audio.currentTime > 0);
+    return midway ? audio.currentTime * 1000 * getSpeed() : getElapsedMs();
+  }, [getElapsedMs, getSpeed]);
+
+  // A detached audio element keeps playing, so silence it on the way out.
+  useEffect(() => {
+    const audio = audioRef.current;
+    return () => audio?.pause();
+  }, [takeUrl]);
+
+  const togglePlayback = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) audio.play().catch(() => setPlaying(false));
+    else audio.pause();
+  };
+
+  useEffect(() => {
+    stageRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const ask = (action: PendingAction) => {
+    onPause();
+    setPending(action);
+  };
+
+  const keepGoing = () => {
+    setPending(null);
+    onResume();
+  };
+
+  const confirm = () => {
+    if (pending === "discard") return onExit();
+    setPending(null);
+    onRestart();
+  };
+
+  const recordAnother = () => {
+    setPending(null); // the mic may have dropped while a confirmation was open
+    audioRef.current?.pause();
+    onRecordAnother();
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key !== "Escape" || leaving) return;
+    if (ended) onExit();
+    else if (pending) keepGoing();
+    else ask("discard");
+  };
+
+  return (
+    <section
+      ref={stageRef}
+      tabIndex={-1}
+      aria-label={ended ? "Session ended" : "Recording"}
+      inert={leaving}
+      onKeyDown={handleKeyDown}
+      className={cn(
+        "recording-stage fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-background pt-20 outline-none md:pt-26",
+        leaving && "is-leaving"
+      )}
+    >
+      {/* Voice modulation plugs in here later: drive --voice-level from the mic. */}
+      <div className="recording-stage-dots absolute inset-0">
+        <DotPattern patternId="dot-pattern-stage" />
+      </div>
+
+      {ended && takeUrl && (
+        <audio
+          ref={audioRef}
+          src={takeUrl}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+        />
+      )}
+
+      <div className="recording-stage-ring relative">
+        <TimerRing getElapsedMs={getDisplayMs} />
+      </div>
+
+      <div className="recording-stage-controls relative -mt-5 flex min-h-32 w-full justify-center px-4">
+        {live && (
+          <div
+            key="live"
+            className={cn(
+              "control-swap flex h-24 items-center gap-md transition-opacity duration-500",
+              controlsHidden && "pointer-events-none opacity-0"
+            )}
+          >
+            <Button
+              variant="secondary"
+              size="icon-2xl"
+              className="hover-ring-secondary"
+              aria-label="Start over"
+              onClick={() => ask("restart")}
+            >
+              <RotateCw />
+            </Button>
+            <Button
+              size="icon-4xl"
+              className="hover-ring-primary"
+              aria-label="Stop recording"
+              onClick={onStop}
+            >
+              <Square />
+            </Button>
+            <Button
+              variant="secondary"
+              size="icon-2xl"
+              className="hover-ring-secondary"
+              aria-label="Discard recording"
+              onClick={() => ask("discard")}
+            >
+              <CircleX />
+            </Button>
+          </div>
+        )}
+
+        {!ended && pending && (
+          <ActionPanel key={pending} message={CONFIRM_COPY[pending].prompt}>
+            <Button size="2xl" autoFocus onClick={keepGoing}>
+              Keep going
+            </Button>
+            <Button
+              variant="secondary"
+              size="2xl"
+              className="shadow-none"
+              onClick={confirm}
+            >
+              {CONFIRM_COPY[pending].action}
+            </Button>
+          </ActionPanel>
+        )}
+
+        {ended && (
+          <ActionPanel key="ended" message="That's a wrap. Your analysis will live here.">
+            {takeUrl && (
+              <Button size="2xl" autoFocus onClick={togglePlayback}>
+                {playing ? <Pause /> : <Play />}
+                {playing ? "Pause" : "Listen back"}
+              </Button>
+            )}
+            <Button
+              variant={takeUrl ? "secondary" : "default"}
+              size="2xl"
+              className={cn(takeUrl && "shadow-none")}
+              disabled={busy}
+              onClick={recordAnother}
+            >
+              Record another
+            </Button>
+            <Button
+              variant="secondary"
+              size="2xl"
+              className="shadow-none"
+              onClick={onExit}
+            >
+              Done
+            </Button>
+          </ActionPanel>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ActionPanel({
+  message,
+  children,
+}: {
+  message: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="control-swap flex flex-col items-center gap-md">
+      <p role="status" className="text-center text-paragraph-regular text-muted-foreground">
+        {message}
+      </p>
+      <div className="flex flex-wrap justify-center gap-sm">{children}</div>
+    </div>
+  );
+}

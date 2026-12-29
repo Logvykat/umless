@@ -9,11 +9,13 @@ interface DotPatternProps {
   animated?: boolean;
   style?: React.CSSProperties;
   variant?: 'light' | 'dark';
+  /** Static version only. SVG ids are global: give each fill or lifecycle its own. */
+  patternId?: string;
 }
 
 // — Static version —————————————————————————————————————————————————————————
 
-function DotPatternStatic({ className, fadeBottom = false, style, variant = 'light' }: DotPatternProps) {
+function DotPatternStatic({ className, fadeBottom = false, style, variant = 'light', patternId = 'dot-pattern-static' }: DotPatternProps) {
   const fill = variant === 'dark'
     ? 'var(--dot-pattern-dark-bg)'
     : 'var(--dot-pattern-light-bg)';
@@ -33,7 +35,7 @@ function DotPatternStatic({ className, fadeBottom = false, style, variant = 'lig
     >
       <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
         <pattern
-          id="dot-pattern-static"
+          id={patternId}
           x="0"
           y="0"
           width="20"
@@ -49,7 +51,7 @@ function DotPatternStatic({ className, fadeBottom = false, style, variant = 'lig
             transform="rotate(45 12 12)"
           />
         </pattern>
-        <rect width="100%" height="100%" fill="url(#dot-pattern-static)" />
+        <rect width="100%" height="100%" fill={`url(#${patternId})`} />
       </svg>
     </div>
   );

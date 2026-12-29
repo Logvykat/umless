@@ -130,9 +130,9 @@ Two non-shadcn components carry the product's identity. Logic lives in the compo
 The circular timer is present across all three states (landing, recording, results). It carries the Toastmasters milestones and never disappears — surrounding content reconfigures around it.
 
 - **Behavior:** counts up from `00:00`, visible from the start. Milestone marks at **5:00 / 6:00 / 7:00** are visible from frame one (not progressively revealed). Format `MM:SS` for v1; sub-second precision is a polish-pass decision.
-- **Milestone semantics:** 5min = green ("minimum acceptable"), 6min = yellow ("ideal"), 7min = red ("hard ceiling"). Use the milestone color tokens for the marks.
+- **Milestone semantics:** 5min = minimum acceptable, 6min = ideal, 7min = hard ceiling. **Monochrome only**, no green / yellow / red. Reaching one makes its marker spring up and stay slightly larger, with a short ripple through the neighbouring small dots. Solid colour, no fading halos.
 - **States:** idle (paused, no animation), recording (active), results (frozen at final time).
-- **Implementation note:** SVG arc, no novel geometry. Standard `stroke-dasharray` for the progress arc; absolute-positioned tick marks for the milestones.
+- **Implementation note:** `src/components/recording/`. Track, markers and labels are SVG; the dithered progress is a canvas whose dot grid stays still while dots grow in behind the edge. Segment lengths are proportional to time, so the edge moves at constant speed (Figma still draws the last two longer).
 - **Restyled** from the earlier prototype — see Figma file (user provides the node when building).
 
 ### Dotted hero pattern (modulation surface)
@@ -147,7 +147,7 @@ The dotted background pattern serves a dual role:
 
 ### Auto-hide controls (recording state)
 
-Pause / stop / restart controls fade out after a few seconds of inactivity during recording, restore on mouse movement. Implementation is a single `useEffect` with a debounced timer, not a separate component contract.
+Start over / stop / discard controls fade out after 4 seconds of inactivity during recording and return on any pointer or key activity (`useIdle`). Start over and discard pause first, then ask for confirmation.
 
 ---
 

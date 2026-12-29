@@ -1,15 +1,11 @@
 "use client";
 
-import { Mic, Clock4 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Mic } from "lucide-react";
 import { DotPattern } from "./dot-pattern";
+import { RecordCta, type RecordCtaProps } from "./record-cta";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
-interface CloserProps {
-  onRecord: () => void;
-}
-
-export function Closer({ onRecord }: CloserProps) {
+export function Closer(cta: RecordCtaProps) {
   const { ref, isRevealed } = useScrollReveal({ threshold: 0.2 });
 
   return (
@@ -46,14 +42,7 @@ export function Closer({ onRecord }: CloserProps) {
         </p>
 
         <span data-reveal-child data-stagger-index="3">
-          <Button
-            variant="default"
-            size="2xl"
-            disabled
-          >
-          Recording is coming soon
-          <Clock4 />
-         </Button>
+          <RecordCta {...cta} />
         </span>
 
       </div>

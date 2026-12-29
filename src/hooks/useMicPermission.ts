@@ -1,0 +1,78 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+
+/**
+ * Permission state machine:
+ *  - idle:        nothing has happened yet
+ *  - requesting:  getUserMedia is in flight (browser prompt may be visible)
+ *  - granted:     user allowed access
+ *  - failed:      retry-friendly failure (first dismissal). Stay quiet.
+ *  - blocked:     retrying won't fix it. This is when the inline message shows.
+ */
+export type MicPermissionStatus =
+  | "idle"
+  | "requesting"
+  | "granted"
+  | "failed"
+  | "blocked";
+
+export type MicBlockReason =
+  | "denied" // user clicked Block, or pre-blocked at browser level
+  | "no-device" // no microphone connected
+  | "unsupported"; // browser lacks getUserMedia or MediaRecorder
+
+export function useMicPermission() {
+  const [status, setStatus] = useState<MicPermissionStatus>("idle");
+  const [blockReason, setBlockReason] = useState<MicBlockReason | null>(null);
+
+  // Decides failed vs blocked on soft errors. Resets on success.
+  const attemptsRef = useRef(0);
+
+  /** Resolves with a live stream, or null on any failure. The caller owns the stream. */
+  const requestPermission = useCallback(async (): Promise<MediaStream | null> => {
+    const block = (reason: MicBlockReason) => {
+      setStatus("blocked");
+      setBlockReason(reason);
+      return null;
+    };
+
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      return block("unsupported");
+    }
+
+    attemptsRef.current += 1;
+    setStatus("requesting");
+
+    // If the browser already remembers a deny, surface it without re-prompting.
+    try {
+      const permission = await navigator.permissions?.query({
+        name: "microphone" as PermissionName,
+      });
+      if (permission?.state === "denied") return block("denied");
+    } catch {
+      // Permissions API doesn't cover the microphone in this browser. Fall through.
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      attemptsRef.current = 0;
+      setStatus("granted");
+      setBlockReason(null);
+      return stream;
+    } catch (error) {
+      const name = error instanceof DOMException ? error.name : "";
+      if (name === "NotFoundError" || name === "OverconstrainedError") {
+        return block("no-device");
+      }
+      if (name === "NotAllowedError" && attemptsRef.current >= 2) {
+        return block("denied");
+      }
+      setStatus("failed");
+      setBlockReason(null);
+      return null;
+    }
+  }, []);
+
+  return { status, blockReason, requestPermission };
+}

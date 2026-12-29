@@ -48,7 +48,7 @@ export function Footer() {
 
           {/* Ghost wordmark — hidden on mobile */}
           <p
-            className="hidden md:block font-sans font-semibold text-muted-foreground opacity-[0.24] text-center whitespace-nowrap leading-none select-none"
+            className="hidden md:block dithered-wordmark font-sans font-semibold text-center whitespace-nowrap leading-none select-none"
             aria-hidden
             style={{ fontSize: "313px", marginLeft: "-0.04em" }}
           >
