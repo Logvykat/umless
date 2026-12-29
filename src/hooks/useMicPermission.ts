@@ -3,6 +3,13 @@
 import { useCallback, useRef, useState } from "react";
 
 /**
+ * How long to wait before telling the user to look for a browser prompt. Some
+ * browsers report "prompt" even when they won't ask, so a quick start means
+ * there was no prompt to mention.
+ */
+const PROMPT_HINT_MS = 700;
+
+/**
  * Permission state machine:
  *  - idle:        nothing has happened yet
  *  - requesting:  the browser prompt is waiting for the user
@@ -44,18 +51,20 @@ export function useMicPermission() {
     }
 
     attemptsRef.current += 1;
-    setStatus("requesting");
+    setStatus("starting");
 
     // Tells "blocked" and "already allowed" apart from "about to be asked".
     let permission: PermissionStatus | undefined;
+    let promptHint: ReturnType<typeof setTimeout> | undefined;
     try {
       permission = await navigator.permissions?.query({
         name: "microphone" as PermissionName,
       });
       if (permission?.state === "denied") return block("denied");
-      if (permission?.state === "granted") setStatus("starting");
-      else if (permission) {
+      if (permission?.state === "prompt") {
+        promptHint = setTimeout(() => setStatus("requesting"), PROMPT_HINT_MS);
         permission.onchange = () => {
+          clearTimeout(promptHint);
           if (permission?.state === "granted") setStatus("starting");
         };
       }
@@ -81,6 +90,7 @@ export function useMicPermission() {
       setBlockReason(null);
       return null;
     } finally {
+      clearTimeout(promptHint);
       if (permission) permission.onchange = null;
     }
   }, []);

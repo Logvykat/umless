@@ -151,7 +151,7 @@ export function RecordingStage({
           <div
             key="live"
             className={cn(
-              "control-group flex h-24 items-center gap-md",
+              "control-group is-centered flex h-24 items-center gap-md",
               !settled && "is-first",
               controlsHidden && "is-hidden"
             )}

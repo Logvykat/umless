@@ -23,8 +23,8 @@ const UNEVEN_DELAY_MS = 420;
 
 // The clearing around the ring. Dots thin out one by one along an uneven edge,
 // so it reads as part of the pattern rather than a circle cut out of it.
-const RING_EDGE = 0.94; // closest a dot may get, as a share of half the ring box
-const LABEL_EDGE = 1.06; // same, on the side that carries the milestone labels
+const RING_EDGE = 1.16; // closest a dot may get, as a share of half the ring box
+const LABEL_EDGE = 1.26; // same, on the side that carries the milestone labels
 const LABELS_FROM_DEG = 254; // 5m; the labels run clockwise from here to 7m at 360
 const LABELS_FEATHER_DEG = 28;
 const EDGE_UNEVEN_PX = 100; // how far the edge wanders outward
