@@ -10,6 +10,7 @@ import { Closer } from "@/components/landing/closer";
 import { Footer } from "@/components/landing/footer";
 import { RecordingStage } from "@/components/recording/recording-stage";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { useMicLevel } from "@/hooks/useMicLevel";
 import { useMicPermission } from "@/hooks/useMicPermission";
 import { useStopwatch } from "@/hooks/useStopwatch";
 import { cn } from "@/lib/utils";
@@ -32,14 +33,16 @@ export default function Home() {
   const streamRef = useRef<MediaStream | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const recorder = useAudioRecorder();
+  const micLevel = useMicLevel();
 
   const landingActive = view === "landing" || leaving;
   const isRequesting = status === "requesting";
 
   const releaseStream = useCallback(() => {
+    micLevel.disconnect();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
-  }, []);
+  }, [micLevel]);
 
   // Safety net: no lingering mic indicator if the page unmounts mid-session.
   useEffect(() => releaseStream, [releaseStream]);
@@ -91,6 +94,7 @@ export default function Home() {
     }
     streamRef.current = stream;
     recorder.start(stream, handleStop);
+    micLevel.connect(stream);
     stopwatch.restart();
     setTakeUrl(null);
     setView("recording");
@@ -149,6 +153,7 @@ export default function Home() {
       {view !== "landing" && (
         <RecordingStage
           stopwatch={stopwatch}
+          getVoiceLevel={micLevel.getLevel}
           takeUrl={takeUrl}
           ended={view === "ended"}
           leaving={leaving}

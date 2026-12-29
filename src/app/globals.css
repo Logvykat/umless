@@ -520,12 +520,6 @@
   width: min(440px, calc(100vw - 32px), max(260px, calc(100svh - 270px)));
 }
 
-/* Quiet centre, dots building toward the edges (Figma: blurred white discs). */
-.recording-stage-dots {
-  opacity: var(--voice-level, 1);
-  mask-image: radial-gradient(circle at 50% 54%, transparent 220px, black 640px);
-}
-
 .landing-content.is-away {
   opacity: 0;
   visibility: hidden;

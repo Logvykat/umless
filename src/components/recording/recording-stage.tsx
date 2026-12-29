@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleX, Pause, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DotPattern } from "@/components/landing/dot-pattern";
 import { useIdle } from "@/hooks/useIdle";
 import type { Stopwatch } from "@/hooks/useStopwatch";
 import { cn } from "@/lib/utils";
 import { TimerRing } from "./timer-ring";
+import { VoiceField } from "./voice-field";
 
 const CONTROLS_IDLE_MS = 4000;
 
@@ -21,6 +21,8 @@ const CONFIRM_COPY: Record<PendingAction, { prompt: string; action: string }> = 
 
 interface RecordingStageProps {
   stopwatch: Stopwatch;
+  /** Live mic loudness, 0–1. */
+  getVoiceLevel: () => number;
   /** Object URL of the finished take, if there is audio to play. */
   takeUrl: string | null;
   ended: boolean;
@@ -38,6 +40,7 @@ interface RecordingStageProps {
 
 export function RecordingStage({
   stopwatch,
+  getVoiceLevel,
   takeUrl,
   ended,
   leaving,
@@ -50,6 +53,7 @@ export function RecordingStage({
   onExit,
 }: RecordingStageProps) {
   const stageRef = useRef<HTMLElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const live = !ended && !pending;
   const controlsHidden = useIdle(CONTROLS_IDLE_MS, live);
@@ -123,10 +127,7 @@ export function RecordingStage({
         leaving && "is-leaving"
       )}
     >
-      {/* Voice modulation plugs in here later: drive --voice-level from the mic. */}
-      <div className="recording-stage-dots absolute inset-0">
-        <DotPattern patternId="dot-pattern-stage" />
-      </div>
+      <VoiceField getLevel={getVoiceLevel} active={live} originRef={ringRef} />
 
       {ended && takeUrl && (
         <audio
@@ -138,7 +139,7 @@ export function RecordingStage({
         />
       )}
 
-      <div className="recording-stage-ring relative">
+      <div ref={ringRef} className="recording-stage-ring relative">
         <TimerRing getElapsedMs={getDisplayMs} />
       </div>
 

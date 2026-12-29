@@ -139,11 +139,11 @@ The circular timer is present across all three states (landing, recording, resul
 
 The dotted background pattern serves a dual role:
 - **Idle / landing:** decorative, static, low opacity.
-- **Recording:** dot opacity is **modulated by the live audio level**. Louder input → higher opacity. This is the entire voice modulation visualization for v1 — there are **no bars** (the earlier prototype's sin × cos animated bars are deprecated).
+- **Recording:** the dots are **driven by the live voice**, by opacity only; they never move or resize. Loudness surfaces in soft, uneven patches of a drifting noise field, never in visible circles. In silence the dots are nearly invisible. This is the entire voice modulation visualization for v1. There are **no bars**.
 
-- **Input:** mic audio level (RMS or peak from the Web Audio API analyser node).
-- **Output:** opacity range, mapped from a smoothed audio level. Specific range and smoothing curve are tuning decisions to make during the build, not predict in advance. Document the chosen values as code comments once they feel right.
-- **Performance:** opacity-only animation on a single element. Don't animate per-dot — the dots are a static SVG/CSS pattern; only the container's opacity changes.
+- **Input:** RMS level from a Web Audio analyser (`useMicLevel`), mapped from dBFS to 0-1.
+- **Output:** `src/components/recording/voice-field.tsx`. Tuning values (rest and voice opacity, patch size, drift, delay, attack / release) are the constants at the top of the file.
+- **Performance:** one canvas, repainted per frame and skipped entirely at rest. Don't animate dots as individual DOM or SVG elements. With reduced motion on, the field stays still.
 
 ### Auto-hide controls (recording state)
 
