@@ -12,6 +12,7 @@ import { RecordingStage } from "@/components/recording/recording-stage";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { useMicLevel } from "@/hooks/useMicLevel";
 import { useMicPermission } from "@/hooks/useMicPermission";
+import { useSpeechAnalysis } from "@/hooks/useSpeechAnalysis";
 import { useStopwatch } from "@/hooks/useStopwatch";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ export default function Home() {
   const triggerRef = useRef<HTMLElement | null>(null);
   const recorder = useAudioRecorder();
   const micLevel = useMicLevel();
+  const speech = useSpeechAnalysis();
 
   const landingActive = view === "landing" || leaving;
   const isAcquiringMic = status === "requesting" || status === "starting";
@@ -69,6 +71,7 @@ export default function Home() {
     releaseStream();
     setTakeUrl(audio.size > 0 ? URL.createObjectURL(audio) : null);
     setView("ended");
+    if (audio.size > 0) speech.analyse(audio);
   };
 
   const handleExit = () => {
@@ -80,6 +83,7 @@ export default function Home() {
       setLeaving(false);
       setView("landing");
       setTakeUrl(null);
+      speech.reset();
       triggerRef.current?.focus({ preventScroll: true });
     }, STAGE_EXIT_MS);
   };
@@ -97,6 +101,8 @@ export default function Home() {
     micLevel.connect(stream);
     stopwatch.restart();
     setTakeUrl(null);
+    speech.reset();
+    speech.prepare(); // so the model is ready by the time they stop
     setView("recording");
   };
 
@@ -156,6 +162,8 @@ export default function Home() {
           getVoiceLevel={micLevel.getLevel}
           takeUrl={takeUrl}
           ended={view === "ended"}
+          analysis={speech.state}
+          onRetryAnalysis={speech.retry}
           leaving={leaving}
           busy={isAcquiringMic}
           onPause={handlePause}

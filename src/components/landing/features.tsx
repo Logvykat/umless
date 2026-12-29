@@ -17,17 +17,17 @@ const FEATURES: { icon: LucideIcon; title: string; description: string }[] = [
     icon: MessageSquare,
     title: "Filler words",
     description:
-      "Every um, uh, like, you know, and more — counted, timestamped, unavoidable.",
+      "Every um, uh, like, you know, and more — counted, highlighted, unavoidable.",
   },
   {
     icon: PauseCircle,
     title: "Pauses",
     description:
-      "Silence isn't empty. See exactly where you paused, and whether it actually landed.",
+      "Silence isn't empty. See how often you paused, and how long you held it.",
   },
 ];
 
-const PILLS = ["No signup", "English only", "Free", "Private"];
+const PILLS = ["No signup", "English only", "Free", "Private", "Powered by Whisper"];
 
 export function Features() {
   const { ref, isRevealed } = useScrollReveal({ threshold: 0.2, delay: 600 });
@@ -87,6 +87,15 @@ export function Features() {
             </div>
           </div>
         </div>
+
+        <p
+          className="mx-auto mt-8 max-w-[485px] px-6 text-center text-paragraph-regular text-balance text-muted-foreground"
+          data-reveal-child
+          data-stagger-index="5"
+        >
+          Whisper, an open speech model, does the listening right in your browser.
+          Your recording never leaves it.
+        </p>
       </div>
     </section>
   );

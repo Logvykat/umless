@@ -4,8 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleX, Pause, Play, RotateCw, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIdle } from "@/hooks/useIdle";
+import type { AnalysisState } from "@/hooks/useSpeechAnalysis";
 import type { Stopwatch } from "@/hooks/useStopwatch";
 import { cn } from "@/lib/utils";
+import { Results } from "@/components/results/results";
 import { TimerRing } from "./timer-ring";
 import { VoiceField } from "./voice-field";
 
@@ -19,6 +21,32 @@ const CONFIRM_COPY: Record<PendingAction, { prompt: string; action: string }> = 
   restart: { prompt: "Paused. Start over from zero?", action: "Start over" },
 };
 
+/** One calm line about what's going on, and why it's safe to wait for. */
+const WHISPER_NOTE =
+  "Whisper, an open speech model, runs right here in your browser. Your recording never leaves it.";
+
+function describeAnalysis(state: AnalysisState, hasAudio: boolean) {
+  if (!hasAudio) return { message: "Nothing was recorded this time." };
+  switch (state.status) {
+    case "loading":
+      return {
+        message: "Warming up the speech model…",
+        progress: state.progress,
+        note: `${WHISPER_NOTE} The first time takes longer: it's about 80 MB, once.`,
+      };
+    case "analysing":
+      return {
+        message: "Listening back to your take…",
+        progress: state.progress,
+        note: WHISPER_NOTE,
+      };
+    case "failed":
+      return { message: "The analysis didn't work this time. Your take is still here." };
+    default:
+      return { message: "That's a wrap." };
+  }
+}
+
 interface RecordingStageProps {
   stopwatch: Stopwatch;
   /** Live mic loudness, 0–1. */
@@ -26,6 +54,8 @@ interface RecordingStageProps {
   /** Object URL of the finished take, if there is audio to play. */
   takeUrl: string | null;
   ended: boolean;
+  analysis: AnalysisState;
+  onRetryAnalysis: () => void;
   /** True while the exit animation plays, just before unmount. */
   leaving: boolean;
   /** Blocks "Record another" while the mic is being re-acquired. */
@@ -43,6 +73,8 @@ export function RecordingStage({
   getVoiceLevel,
   takeUrl,
   ended,
+  analysis,
+  onRetryAnalysis,
   leaving,
   busy,
   onPause,
@@ -58,6 +90,7 @@ export function RecordingStage({
   // The first controls wait for the ring to arrive; later swaps are immediate.
   const [settled, setSettled] = useState(false);
   const live = !ended && !pending;
+  const hasResults = ended && analysis.status === "done";
   const controlsHidden = useIdle(CONTROLS_IDLE_MS, live);
   const { getElapsedMs, getSpeed } = stopwatch;
 
@@ -126,11 +159,18 @@ export function RecordingStage({
       inert={leaving}
       onKeyDown={handleKeyDown}
       className={cn(
-        "recording-stage fixed inset-0 z-40 flex flex-col items-center justify-center overflow-hidden bg-background pt-20 outline-none md:pt-26",
+        "recording-stage fixed inset-0 z-40 overflow-hidden bg-background outline-none",
         leaving && "is-leaving"
       )}
     >
-      <VoiceField getLevel={getVoiceLevel} active={live} originRef={ringRef} />
+      <div
+        className={cn(
+          "absolute inset-0 transition-opacity duration-700",
+          hasResults && "opacity-0"
+        )}
+      >
+        <VoiceField getLevel={getVoiceLevel} active={live} originRef={ringRef} />
+      </div>
 
       {ended && takeUrl && (
         <audio
@@ -142,98 +182,119 @@ export function RecordingStage({
         />
       )}
 
-      <div ref={ringRef} className="recording-stage-ring relative">
-        <TimerRing getElapsedMs={getDisplayMs} />
-      </div>
-
-      <div className="relative -mt-5 flex min-h-32 w-full justify-center px-4">
-        {live && (
-          <div
-            key="live"
-            className={cn(
-              "control-group is-centered flex h-24 items-center gap-md",
-              !settled && "is-first",
-              controlsHidden && "is-hidden"
-            )}
-          >
-            {/* Spans carry the reveal, so it never fights the buttons' own transitions. */}
-            <span>
-              <Button
-                variant="secondary"
-                size="icon-2xl"
-                className="hover-ring-secondary"
-                aria-label="Start over"
-                onClick={() => ask("restart")}
-              >
-                <RotateCw />
-              </Button>
-            </span>
-            <span>
-              <Button
-                size="icon-4xl"
-                className="hover-ring-primary"
-                aria-label="Stop recording"
-                onClick={onStop}
-              >
-                <Square />
-              </Button>
-            </span>
-            <span>
-              <Button
-                variant="secondary"
-                size="icon-2xl"
-                className="hover-ring-secondary"
-                aria-label="Discard recording"
-                onClick={() => ask("discard")}
-              >
-                <CircleX />
-              </Button>
-            </span>
+      <div className="absolute inset-0 overflow-x-hidden overflow-y-auto">
+        <div className={cn("stage-screen", hasResults && "has-results")}>
+          <div ref={ringRef} className="recording-stage-ring relative">
+            <TimerRing getElapsedMs={getDisplayMs} />
           </div>
-        )}
 
-        {!ended && pending && (
-          <ActionPanel key={pending} message={CONFIRM_COPY[pending].prompt}>
-            <Button size="2xl" autoFocus onClick={keepGoing}>
-              Keep going
-            </Button>
-            <Button
-              variant="secondary"
-              size="2xl"
-              className="shadow-none"
-              onClick={confirm}
-            >
-              {CONFIRM_COPY[pending].action}
-            </Button>
-          </ActionPanel>
-        )}
-
-        {ended && (
-          <ActionPanel key="ended" message="That's a wrap. Your analysis will live here.">
-            {takeUrl && (
-              <Button size="2xl" autoFocus onClick={togglePlayback}>
-                {playing ? <Pause /> : <Play />}
-                {playing ? "Pause" : "Listen back"}
-              </Button>
+          <div className="relative -mt-5 flex min-h-32 w-full justify-center px-4">
+            {live && (
+              <div
+                key="live"
+                className={cn(
+                  "control-group is-centered flex h-24 items-center gap-md",
+                  !settled && "is-first",
+                  controlsHidden && "is-hidden"
+                )}
+              >
+                {/* Spans carry the reveal, so it never fights the buttons' own transitions. */}
+                <span>
+                  <Button
+                    variant="secondary"
+                    size="icon-2xl"
+                    className="hover-ring-secondary"
+                    aria-label="Start over"
+                    onClick={() => ask("restart")}
+                  >
+                    <RotateCw />
+                  </Button>
+                </span>
+                <span>
+                  <Button
+                    size="icon-4xl"
+                    className="hover-ring-primary"
+                    aria-label="Stop recording"
+                    onClick={onStop}
+                  >
+                    <Square />
+                  </Button>
+                </span>
+                <span>
+                  <Button
+                    variant="secondary"
+                    size="icon-2xl"
+                    className="hover-ring-secondary"
+                    aria-label="Discard recording"
+                    onClick={() => ask("discard")}
+                  >
+                    <CircleX />
+                  </Button>
+                </span>
+              </div>
             )}
-            <Button
-              variant={takeUrl ? "secondary" : "default"}
-              size="2xl"
-              className={cn(takeUrl && "shadow-none")}
-              disabled={busy}
-              onClick={recordAnother}
-            >
-              Record another
-            </Button>
-            <Button
-              variant="secondary"
-              size="2xl"
-              className="shadow-none"
-              onClick={onExit}
-            >
-              Done
-            </Button>
-          </ActionPanel>
+
+            {!ended && pending && (
+              <ActionPanel key={pending} message={CONFIRM_COPY[pending].prompt}>
+                <Button size="2xl" autoFocus onClick={keepGoing}>
+                  Keep going
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="2xl"
+                  className="shadow-none"
+                  onClick={confirm}
+                >
+                  {CONFIRM_COPY[pending].action}
+                </Button>
+              </ActionPanel>
+            )}
+
+            {ended && (
+              <ActionPanel key="ended" {...describeAnalysis(analysis, takeUrl !== null)}>
+                {analysis.status === "failed" && (
+                  <Button size="2xl" onClick={onRetryAnalysis}>
+                    Try again
+                  </Button>
+                )}
+                {takeUrl && (
+                  <Button
+                    variant={analysis.status === "failed" ? "secondary" : "default"}
+                    size="2xl"
+                    className={cn(analysis.status === "failed" && "shadow-none")}
+                    autoFocus
+                    onClick={togglePlayback}
+                  >
+                    {playing ? <Pause /> : <Play />}
+                    {playing ? "Pause" : "Listen back"}
+                  </Button>
+                )}
+                <Button
+                  variant={takeUrl ? "secondary" : "default"}
+                  size="2xl"
+                  className={cn(takeUrl && "shadow-none")}
+                  disabled={busy}
+                  onClick={recordAnother}
+                >
+                  Record another
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="2xl"
+                  className="shadow-none"
+                  onClick={onExit}
+                >
+                  Done
+                </Button>
+              </ActionPanel>
+            )}
+          </div>
+        </div>
+
+        {ended && analysis.status === "done" && (
+          <div className="px-6">
+            <Results analysis={analysis.analysis} />
+          </div>
         )}
       </div>
     </section>
@@ -242,17 +303,33 @@ export function RecordingStage({
 
 function ActionPanel({
   message,
+  progress,
+  note,
   children,
 }: {
   message: string;
+  /** 0–1 */
+  progress?: number;
+  note?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="control-group flex flex-col items-center gap-md">
+    <div className="control-group relative flex flex-col items-center gap-md">
       <p role="status" className="text-center text-paragraph-regular text-muted-foreground">
         {message}
+        {progress !== undefined && (
+          <span aria-hidden className="tabular-nums">
+            {" "}
+            {Math.round(progress * 100)}%
+          </span>
+        )}
       </p>
       <div className="flex flex-wrap justify-center gap-sm">{children}</div>
+      {note && (
+        <p className="absolute top-full mt-md w-full max-w-[440px] pb-6 text-center text-paragraph-small text-balance text-muted-foreground">
+          {note}
+        </p>
+      )}
     </div>
   );
 }

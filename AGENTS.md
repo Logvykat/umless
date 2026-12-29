@@ -31,7 +31,7 @@ It's a portfolio piece for a designer. Quality of design and code matters more t
 - Post-session analysis only — **not** live transcription
 - Pause / resume supported
 - All processing client-side. No server stores audio or transcripts.
-- Web Speech API for transcription (note: Chrome streams audio to Google — disclose, don't hide)
+- Transcription by Whisper (`whisper-base.en`, about 80 MB) running on the device through `@huggingface/transformers`. Not the Web Speech API: in our test Chrome wrote down 2 of 7 ums, Whisper with a filler-heavy example prompt 5 of 7
 
 ---
 
@@ -113,7 +113,7 @@ landing  ──(hit record)──►  recording  ──(hit stop)──►  resu
 
 - **landing** — hero, value props, big "hit record" CTA. Functions as the breath moment.
 - **recording** — timer ring, voice modulation visual, pause/stop/restart controls.
-- **results** — transcript with filler highlights, summary metrics, "go again" + "done" CTAs. "Done" returns to landing (curtain lifts).
+- **results** — same stage: the ring moves up and "The honest playback" appears below it, built from the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, and the transcript with fillers highlighted. "Listen back", "Record another" and "Done" stay under the ring.
 
 **Mic permission:** browser prompts on first hit-record. If denied, the landing page surfaces a denied state inline (no separate route, no separate screen). The user can retry from there.
 
@@ -144,6 +144,17 @@ The dotted background pattern serves a dual role:
 - **Input:** RMS level from a Web Audio analyser (`useMicLevel`), mapped from dBFS to 0-1.
 - **Output:** `src/components/recording/voice-field.tsx`. Tuning values (rest and voice opacity, patch size, drift, delay, attack / release) are the constants at the top of the file.
 - **Performance:** one canvas, repainted per frame and skipped entirely at rest. Don't animate dots as individual DOM or SVG elements. With reduced motion on, the field stays still.
+
+### Speech analysis (results)
+
+`useSpeechAnalysis` drives a worker (`src/lib/analysis/transcriber.worker.ts`) and turns its transcript into numbers (`src/lib/analysis/`).
+
+- **Loading:** the model starts loading quietly when recording starts (not with data saver on), so it's usually ready by the end. The browser caches it.
+- **The example prompt matters.** Without it Whisper drops hesitations entirely. Don't remove or tidy `EXAMPLE`.
+- **"um / uh" is one filler.** Neither people nor the model tell them apart reliably.
+- **Ambiguous words are matched narrowly** ("like", "so", "you know"). Missing one is better than flagging "I like cooking".
+- **Pauses come from the audio, not the transcript:** silences of 1 second or more between the first and last word.
+- **Copy:** never say "download"; nothing is installed. Say the model runs in the browser, the recording never leaves it, and the first time takes longer (about 80 MB). Results say "we heard", since some fillers are missed.
 
 ### Auto-hide controls (recording state)
 
