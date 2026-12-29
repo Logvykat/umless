@@ -36,7 +36,7 @@ export default function Home() {
   const micLevel = useMicLevel();
 
   const landingActive = view === "landing" || leaving;
-  const isRequesting = status === "requesting";
+  const isAcquiringMic = status === "requesting" || status === "starting";
 
   const releaseStream = useCallback(() => {
     micLevel.disconnect();
@@ -115,7 +115,7 @@ export default function Home() {
     stopwatch.restart();
   };
 
-  const cta = { onRecord: handleRecord, isRequesting, blockReason };
+  const cta = { onRecord: handleRecord, status, blockReason };
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -157,7 +157,7 @@ export default function Home() {
           takeUrl={takeUrl}
           ended={view === "ended"}
           leaving={leaving}
-          busy={isRequesting}
+          busy={isAcquiringMic}
           onPause={handlePause}
           onResume={handleResume}
           onStop={handleStop}

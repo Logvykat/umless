@@ -5,7 +5,8 @@ import { useCallback, useRef, useState } from "react";
 /**
  * Permission state machine:
  *  - idle:        nothing has happened yet
- *  - requesting:  getUserMedia is in flight (browser prompt may be visible)
+ *  - requesting:  the browser prompt is waiting for the user
+ *  - starting:    access is allowed, the microphone is warming up
  *  - granted:     user allowed access
  *  - failed:      retry-friendly failure (first dismissal). Stay quiet.
  *  - blocked:     retrying won't fix it. This is when the inline message shows.
@@ -13,6 +14,7 @@ import { useCallback, useRef, useState } from "react";
 export type MicPermissionStatus =
   | "idle"
   | "requesting"
+  | "starting"
   | "granted"
   | "failed"
   | "blocked";
@@ -44,12 +46,19 @@ export function useMicPermission() {
     attemptsRef.current += 1;
     setStatus("requesting");
 
-    // If the browser already remembers a deny, surface it without re-prompting.
+    // Tells "blocked" and "already allowed" apart from "about to be asked".
+    let permission: PermissionStatus | undefined;
     try {
-      const permission = await navigator.permissions?.query({
+      permission = await navigator.permissions?.query({
         name: "microphone" as PermissionName,
       });
       if (permission?.state === "denied") return block("denied");
+      if (permission?.state === "granted") setStatus("starting");
+      else if (permission) {
+        permission.onchange = () => {
+          if (permission?.state === "granted") setStatus("starting");
+        };
+      }
     } catch {
       // Permissions API doesn't cover the microphone in this browser. Fall through.
     }
@@ -71,6 +80,8 @@ export function useMicPermission() {
       setStatus("failed");
       setBlockReason(null);
       return null;
+    } finally {
+      if (permission) permission.onchange = null;
     }
   }, []);
 

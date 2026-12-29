@@ -8,8 +8,9 @@ const OFFSET_X = 12;
 const HALF_DIAGONAL = 2.83;
 
 // Opacity only: dots never move or change size.
-const REST_ALPHA = 0.07; // barely there, so the screen isn't empty in silence
-const VOICE_ALPHA = 0.5; // added to a dot at full loudness
+const REST_ALPHA = 0.05; // barely there, so the screen isn't empty in silence
+const VOICE_ALPHA = 0.36; // added to a dot at full loudness
+const LOUDNESS_CURVE = 1.5; // above 1 widens the gap between quiet and loud speech
 
 // The voice surfaces in soft patches of a slowly drifting noise field. Louder
 // speech widens the patches; quiet speech only touches their peaks.
@@ -172,13 +173,14 @@ export function VoiceField({ getLevel, active, originRef }: VoiceFieldProps) {
             const delayMs =
               (reach / TRAVEL_PX_PER_SEC) * 1000 + noise(nx + 90, ny, 0) * UNEVEN_DELAY_MS;
             const step = Math.min(HISTORY_STEPS - 1, Math.floor(delayMs / HISTORY_STEP_MS));
-            const heard = history[step];
+            const heard = history[step] ** LOUDNESS_CURVE;
 
             // Each dot also shimmers on its own, like on the landing page.
             const seed = hash(x, y, 7);
-            const shimmer = 0.7 + 0.3 * Math.sin(time * (1.5 + seed * 2) + seed * 40);
+            const shimmer = 0.6 + 0.4 * Math.sin(time * (1.5 + seed * 2) + seed * 40);
 
-            voice = heard * ease(clamp((patch + heard * 0.55 - 0.62) / 0.4)) * shimmer;
+            // A narrow band keeps the gaps between patches quiet even in loud speech.
+            voice = heard * ease(clamp((patch + heard * 0.4 - 0.62) / 0.26)) * shimmer;
           }
 
           ctx.globalAlpha = present * (REST_ALPHA + VOICE_ALPHA * voice);

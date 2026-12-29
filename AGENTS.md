@@ -147,7 +147,7 @@ The dotted background pattern serves a dual role:
 
 ### Auto-hide controls (recording state)
 
-Start over / stop / discard controls fade out after 4 seconds of inactivity during recording and return on any pointer or key activity (`useIdle`). Start over and discard pause first, then ask for confirmation.
+Start over / stop / discard controls fade out after 4 seconds of inactivity during recording and return on any pointer or key activity (`useIdle`). They use the landing page's reveal motion: 12px, 450ms, 80ms stagger. Start over and discard pause first, then ask for confirmation.
 
 ---
 

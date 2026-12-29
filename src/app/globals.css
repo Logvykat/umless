@@ -543,9 +543,19 @@
 @keyframes stage-ring-in {
   from { opacity: 0; transform: scale(0.92); filter: blur(12px); }
 }
-@keyframes stage-rise {
+@keyframes reveal-from-below {
   from { opacity: 0; transform: translateY(12px); }
 }
+.control-group > * {
+  --control-base: 0ms;
+  --control-delay: var(--control-base);
+}
+.control-group.is-first > * { --control-base: 450ms; }
+.control-group > :nth-child(2) { --control-delay: calc(var(--control-base) + 80ms); }
+.control-group > :nth-child(3) { --control-delay: calc(var(--control-base) + 160ms); }
+.control-group.is-hidden { pointer-events: none; }
+.control-group.is-hidden > * { opacity: 0; }
+
 /* A reached milestone stays a little bigger, so progress reads at a glance. */
 .milestone-marker.is-reached {
   transform: scale(1.5);
@@ -569,11 +579,14 @@
   .recording-stage-ring {
     animation: stage-ring-in 700ms cubic-bezier(0.16, 1, 0.3, 1) 150ms backwards;
   }
-  .recording-stage-controls {
-    animation: stage-rise 450ms ease-out 450ms backwards;
+  /* Same motion as the landing page's reveal-up: 12px, 450ms, 80ms stagger. */
+  .control-group > * {
+    animation: reveal-from-below 450ms ease-out var(--control-delay) backwards;
+    transition: opacity 450ms ease-out, transform 450ms ease-out;
+    transition-delay: calc(var(--control-delay) - var(--control-base));
   }
-  .control-swap {
-    animation: stage-rise 250ms ease-out backwards;
+  .control-group.is-hidden > * {
+    transform: translateY(12px);
   }
   .milestone-marker {
     /* overshoots, then settles */

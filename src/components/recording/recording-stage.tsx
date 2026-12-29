@@ -55,6 +55,8 @@ export function RecordingStage({
   const stageRef = useRef<HTMLElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
   const [pending, setPending] = useState<PendingAction | null>(null);
+  // The first controls wait for the ring to arrive; later swaps are immediate.
+  const [settled, setSettled] = useState(false);
   const live = !ended && !pending;
   const controlsHidden = useIdle(CONTROLS_IDLE_MS, live);
   const { getElapsedMs, getSpeed } = stopwatch;
@@ -88,6 +90,7 @@ export function RecordingStage({
 
   const ask = (action: PendingAction) => {
     onPause();
+    setSettled(true);
     setPending(action);
   };
 
@@ -143,41 +146,49 @@ export function RecordingStage({
         <TimerRing getElapsedMs={getDisplayMs} />
       </div>
 
-      <div className="recording-stage-controls relative -mt-5 flex min-h-32 w-full justify-center px-4">
+      <div className="relative -mt-5 flex min-h-32 w-full justify-center px-4">
         {live && (
           <div
             key="live"
             className={cn(
-              "control-swap flex h-24 items-center gap-md transition-opacity duration-500",
-              controlsHidden && "pointer-events-none opacity-0"
+              "control-group flex h-24 items-center gap-md",
+              !settled && "is-first",
+              controlsHidden && "is-hidden"
             )}
           >
-            <Button
-              variant="secondary"
-              size="icon-2xl"
-              className="hover-ring-secondary"
-              aria-label="Start over"
-              onClick={() => ask("restart")}
-            >
-              <RotateCw />
-            </Button>
-            <Button
-              size="icon-4xl"
-              className="hover-ring-primary"
-              aria-label="Stop recording"
-              onClick={onStop}
-            >
-              <Square />
-            </Button>
-            <Button
-              variant="secondary"
-              size="icon-2xl"
-              className="hover-ring-secondary"
-              aria-label="Discard recording"
-              onClick={() => ask("discard")}
-            >
-              <CircleX />
-            </Button>
+            {/* Spans carry the reveal, so it never fights the buttons' own transitions. */}
+            <span>
+              <Button
+                variant="secondary"
+                size="icon-2xl"
+                className="hover-ring-secondary"
+                aria-label="Start over"
+                onClick={() => ask("restart")}
+              >
+                <RotateCw />
+              </Button>
+            </span>
+            <span>
+              <Button
+                size="icon-4xl"
+                className="hover-ring-primary"
+                aria-label="Stop recording"
+                onClick={onStop}
+              >
+                <Square />
+              </Button>
+            </span>
+            <span>
+              <Button
+                variant="secondary"
+                size="icon-2xl"
+                className="hover-ring-secondary"
+                aria-label="Discard recording"
+                onClick={() => ask("discard")}
+              >
+                <CircleX />
+              </Button>
+            </span>
           </div>
         )}
 
@@ -237,7 +248,7 @@ function ActionPanel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="control-swap flex flex-col items-center gap-md">
+    <div className="control-group flex flex-col items-center gap-md">
       <p role="status" className="text-center text-paragraph-regular text-muted-foreground">
         {message}
       </p>

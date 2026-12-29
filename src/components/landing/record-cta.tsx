@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { MicBlockReason } from "@/hooks/useMicPermission";
+import type { MicBlockReason, MicPermissionStatus } from "@/hooks/useMicPermission";
 
 const BLOCK_MESSAGES: Record<MicBlockReason, string> = {
   denied: "Microphone blocked. Check your browser settings and try again.",
@@ -12,29 +12,35 @@ const BLOCK_MESSAGES: Record<MicBlockReason, string> = {
     "Your browser doesn't support recording. Please use Chrome, Firefox, Safari, or Edge.",
 };
 
+const PENDING_LABELS: Partial<Record<MicPermissionStatus, string>> = {
+  requesting: "Waiting for permission…",
+  starting: "Getting ready…",
+};
+
 export interface RecordCtaProps {
   onRecord: () => void;
-  isRequesting: boolean;
+  status: MicPermissionStatus;
   blockReason: MicBlockReason | null;
 }
 
-export function RecordCta({ onRecord, isRequesting, blockReason }: RecordCtaProps) {
+export function RecordCta({ onRecord, status, blockReason }: RecordCtaProps) {
   // The page has two CTAs; only the one that was pressed shows the message.
   const [pressed, setPressed] = useState(false);
+  const pendingLabel = PENDING_LABELS[status];
 
   return (
     <div className="relative flex flex-col items-center">
       <Button
         size="2xl"
         className="hover-ring-primary"
-        disabled={isRequesting}
+        disabled={Boolean(pendingLabel)}
         onClick={() => {
           setPressed(true);
           onRecord();
         }}
       >
-        {isRequesting ? "Waiting for permission…" : "Start recording"}
-        {!isRequesting && <ArrowRight />}
+        {pendingLabel ?? "Start recording"}
+        {!pendingLabel && <ArrowRight />}
       </Button>
       {pressed && blockReason && (
         <p
