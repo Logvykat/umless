@@ -156,7 +156,7 @@ The dotted background pattern serves a dual role:
 - **Ambiguous words are matched narrowly** ("like", "so", "you know"). Missing one is better than flagging "I like cooking".
 - **Not English, or silent:** the model returns next to nothing for other languages. Fewer than 45 words per spoken minute shows "Was that English?" instead of numbers; no speech at all shows "We didn't hear you".
 - **Pauses come from the audio, not the transcript:** silences of 1 second or more between the first and last word.
-- **Copy:** never say "download"; nothing is installed. Say the model runs in the browser, the recording never leaves it, and the first time takes longer (about 80 MB). Results say "we heard", since some fillers are missed.
+- **Copy:** never say "download"; nothing is installed. The Whisper explanation lives in the landing page's pill only, not on the waiting or results screens. Results say "we heard", since some fillers are missed.
 
 ### Auto-hide controls (recording state)
 

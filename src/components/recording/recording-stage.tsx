@@ -31,10 +31,6 @@ const CONFIRM_COPY: Record<PendingAction, { prompt: string; action: string }> = 
   restart: { prompt: "Paused. Start over from zero?", action: "Start over" },
 };
 
-/** One calm line about what's going on, and why it's safe to wait for. */
-const WHISPER_NOTE =
-  "Whisper, an open speech model, runs right here in your browser. Your recording never leaves it.";
-
 function describeAnalysis(state: AnalysisState, hasAudio: boolean) {
   if (!hasAudio) return { message: "Nothing was recorded this time." };
   switch (state.status) {
@@ -42,12 +38,10 @@ function describeAnalysis(state: AnalysisState, hasAudio: boolean) {
       return {
         message: "Warming up the speech model…",
         progress: state.progress,
-        note: `${WHISPER_NOTE} The first time takes longer: it's about 80 MB, once.`,
       };
     case "analysing":
       return {
         message: "Listening back to your take…",
-        note: WHISPER_NOTE,
       };
     case "failed":
       return { message: "The analysis didn't work this time. Your take is still here." };
@@ -432,7 +426,6 @@ function ActionPanel({
   message,
   quiet = false,
   progress,
-  note,
   hideActions = false,
   children,
 }: {
@@ -441,7 +434,6 @@ function ActionPanel({
   quiet?: boolean;
   /** 0–1 */
   progress?: number;
-  note?: string;
   hideActions?: boolean;
   children: React.ReactNode;
 }) {
@@ -462,22 +454,7 @@ function ActionPanel({
           </span>
         )}
       </p>
-      {note && (
-        <p className="max-w-[440px] text-center text-paragraph-small text-balance text-muted-foreground">
-          {note}
-        </p>
-      )}
-      {!hideActions && (
-        // Below a note they hang free, so the ring doesn't jump when they arrive.
-        <div
-          className={cn(
-            "flex w-max max-w-[calc(100vw-32px)] flex-wrap justify-center gap-sm",
-            note && "absolute top-full mt-md pb-6",
-          )}
-        >
-          {children}
-        </div>
-      )}
+      {!hideActions && <div className="flex flex-wrap justify-center gap-sm">{children}</div>}
     </div>
   );
 }

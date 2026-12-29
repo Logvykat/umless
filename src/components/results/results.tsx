@@ -164,15 +164,11 @@ function Findings({ analysis }: { analysis: Analysis }) {
         </ul>
       )}
 
-      <div className="mx-auto max-w-[820px] pt-16" data-reveal-child data-stagger-index="6">
+      <div className="pt-16" data-reveal-child data-stagger-index="6">
         <h3 className="mb-8 text-center font-display text-heading-2 font-semibold tracking-[-1px]">
           What we heard
         </h3>
         <Transcript analysis={analysis} />
-        <p className="mt-4 text-center text-paragraph-small text-balance text-muted-foreground">
-          Written down by Whisper, right in your browser. It can mishear a word or miss
-          a filler.
-        </p>
       </div>
     </>
   );
