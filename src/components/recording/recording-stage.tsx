@@ -7,11 +7,15 @@ import { useIdle } from "@/hooks/useIdle";
 import type { AnalysisState } from "@/hooks/useSpeechAnalysis";
 import type { Stopwatch } from "@/hooks/useStopwatch";
 import { cn } from "@/lib/utils";
+import { DotPattern } from "@/components/landing/dot-pattern";
+import { Footer } from "@/components/landing/footer";
+import { Player } from "@/components/results/player";
 import { Results } from "@/components/results/results";
 import { TimerRing } from "./timer-ring";
 import { VoiceField } from "./voice-field";
 
 const CONTROLS_IDLE_MS = 4000;
+const SWAP_MS = 350; // keep in sync with .stage-screen
 
 /** Both actions throw the take away, so both pause first and ask. */
 type PendingAction = "discard" | "restart";
@@ -92,6 +96,7 @@ export function RecordingStage({
   const [settled, setSettled] = useState(false);
   const live = !ended && !pending;
   const hasResults = ended && analysis.status === "done";
+
   const controlsHidden = useIdle(CONTROLS_IDLE_MS, live);
   const { getElapsedMs, getSpeed } = stopwatch;
 
@@ -121,6 +126,22 @@ export function RecordingStage({
   useEffect(() => {
     stageRef.current?.focus({ preventScroll: true });
   }, []);
+
+  // The ring fades out first, then the results take its place.
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [swapped, setSwapped] = useState(false);
+  useEffect(() => {
+    if (!hasResults) return;
+    const timer = setTimeout(() => {
+      setSwapped(true);
+      scrollerRef.current?.focus({ preventScroll: true }); // so arrow keys scroll it
+    }, SWAP_MS);
+    return () => {
+      clearTimeout(timer);
+      setSwapped(false);
+    };
+  }, [hasResults]);
+  const results = hasResults && swapped ? analysis.analysis : null;
 
   const ask = (action: PendingAction) => {
     onPause();
@@ -161,13 +182,13 @@ export function RecordingStage({
       onKeyDown={handleKeyDown}
       className={cn(
         "recording-stage fixed inset-0 z-40 overflow-hidden bg-background outline-none",
-        leaving && "is-leaving"
+        leaving && "is-leaving",
       )}
     >
       <div
         className={cn(
           "absolute inset-0 transition-opacity duration-700",
-          hasResults && "opacity-0"
+          hasResults && "opacity-0",
         )}
       >
         <VoiceField getLevel={getVoiceLevel} active={live} originRef={ringRef} />
@@ -183,119 +204,149 @@ export function RecordingStage({
         />
       )}
 
-      <div className="absolute inset-0 overflow-x-hidden overflow-y-auto">
-        <div className={cn("stage-screen", hasResults && "has-results")}>
-          <div ref={ringRef} className="recording-stage-ring relative">
-            <TimerRing getElapsedMs={getDisplayMs} />
-          </div>
+      <div
+        ref={scrollerRef}
+        tabIndex={-1}
+        className="absolute inset-0 overflow-x-hidden overflow-y-auto outline-none"
+      >
+        {!results && (
+          <div className={cn("stage-screen", hasResults && "is-away")}>
+            <div ref={ringRef} className="recording-stage-ring relative">
+              <TimerRing getElapsedMs={getDisplayMs} />
+            </div>
 
-          <div className="relative -mt-5 flex min-h-32 w-full justify-center px-4">
-            {live && (
-              <div
-                key="live"
-                className={cn(
-                  "control-group is-centered flex h-24 items-center gap-md",
-                  !settled && "is-first",
-                  controlsHidden && "is-hidden"
-                )}
-              >
-                {/* Spans carry the reveal, so it never fights the buttons' own transitions. */}
-                <span>
-                  <Button
-                    variant="secondary"
-                    size="icon-2xl"
-                    className="hover-ring-secondary"
-                    aria-label="Start over"
-                    onClick={() => ask("restart")}
-                  >
-                    <RotateCw />
-                  </Button>
-                </span>
-                <span>
-                  <Button
-                    size="icon-4xl"
-                    className="hover-ring-primary"
-                    aria-label="Stop recording"
-                    onClick={onStop}
-                  >
-                    <Square />
-                  </Button>
-                </span>
-                <span>
-                  <Button
-                    variant="secondary"
-                    size="icon-2xl"
-                    className="hover-ring-secondary"
-                    aria-label="Discard recording"
-                    onClick={() => ask("discard")}
-                  >
-                    <CircleX />
-                  </Button>
-                </span>
-              </div>
-            )}
-
-            {!ended && pending && (
-              <ActionPanel key={pending} message={CONFIRM_COPY[pending].prompt}>
-                <Button size="2xl" autoFocus onClick={keepGoing}>
-                  Keep going
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="2xl"
-                  className="shadow-none"
-                  onClick={confirm}
+            <div className="relative -mt-5 flex min-h-32 w-full justify-center px-4">
+              {live && (
+                <div
+                  key="live"
+                  className={cn(
+                    "control-group is-centered flex h-24 items-center gap-md",
+                    !settled && "is-first",
+                    controlsHidden && "is-hidden",
+                  )}
                 >
-                  {CONFIRM_COPY[pending].action}
-                </Button>
-              </ActionPanel>
-            )}
+                  {/* Spans carry the reveal, so it never fights the buttons' own transitions. */}
+                  <span>
+                    <Button
+                      variant="secondary"
+                      size="icon-2xl"
+                      className="hover-ring-secondary"
+                      aria-label="Start over"
+                      onClick={() => ask("restart")}
+                    >
+                      <RotateCw />
+                    </Button>
+                  </span>
+                  <span>
+                    <Button
+                      size="icon-4xl"
+                      className="hover-ring-primary"
+                      aria-label="Stop recording"
+                      onClick={onStop}
+                    >
+                      <Square />
+                    </Button>
+                  </span>
+                  <span>
+                    <Button
+                      variant="secondary"
+                      size="icon-2xl"
+                      className="hover-ring-secondary"
+                      aria-label="Discard recording"
+                      onClick={() => ask("discard")}
+                    >
+                      <CircleX />
+                    </Button>
+                  </span>
+                </div>
+              )}
 
-            {ended && (
-              <ActionPanel key="ended" {...describeAnalysis(analysis, takeUrl !== null)}>
-                {analysis.status === "failed" && (
-                  <Button size="2xl" onClick={onRetryAnalysis}>
-                    Try again
+              {!ended && pending && (
+                <ActionPanel key={pending} message={CONFIRM_COPY[pending].prompt}>
+                  <Button size="2xl" autoFocus onClick={keepGoing}>
+                    Keep going
                   </Button>
-                )}
-                {takeUrl && (
+                  <Button variant="secondary" size="2xl" className="shadow-none" onClick={confirm}>
+                    {CONFIRM_COPY[pending].action}
+                  </Button>
+                </ActionPanel>
+              )}
+
+              {ended && (
+                <ActionPanel key="ended" {...describeAnalysis(analysis, takeUrl !== null)}>
+                  {analysis.status === "failed" && (
+                    <Button size="2xl" onClick={onRetryAnalysis}>
+                      Try again
+                    </Button>
+                  )}
+                  {takeUrl && (
+                    <Button
+                      variant={analysis.status === "failed" ? "secondary" : "default"}
+                      size="2xl"
+                      className={cn(analysis.status === "failed" && "shadow-none")}
+                      autoFocus
+                      onClick={togglePlayback}
+                    >
+                      {playing ? <Pause /> : <Play />}
+                      {playing ? "Pause" : "Listen back"}
+                    </Button>
+                  )}
                   <Button
-                    variant={analysis.status === "failed" ? "secondary" : "default"}
+                    variant={takeUrl ? "secondary" : "default"}
                     size="2xl"
-                    className={cn(analysis.status === "failed" && "shadow-none")}
-                    autoFocus
-                    onClick={togglePlayback}
+                    className={cn(takeUrl && "shadow-none")}
+                    disabled={busy}
+                    onClick={recordAnother}
                   >
-                    {playing ? <Pause /> : <Play />}
-                    {playing ? "Pause" : "Listen back"}
+                    Record another
                   </Button>
-                )}
-                <Button
-                  variant={takeUrl ? "secondary" : "default"}
-                  size="2xl"
-                  className={cn(takeUrl && "shadow-none")}
-                  disabled={busy}
-                  onClick={recordAnother}
-                >
-                  Record another
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="2xl"
-                  className="shadow-none"
-                  onClick={onExit}
-                >
-                  Done
-                </Button>
-              </ActionPanel>
-            )}
+                  <Button variant="secondary" size="2xl" className="shadow-none" onClick={onExit}>
+                    Back to home
+                  </Button>
+                </ActionPanel>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
-        {ended && analysis.status === "done" && (
-          <div className="px-6">
-            <Results analysis={analysis.analysis} />
-          </div>
+        {results && (
+          <>
+            <div className="relative px-6 pt-36 pb-24">
+              <DotPattern fadeBottom className="results-dots" />
+              <div className="relative">
+                <p role="status" className="sr-only">
+                  Your results are ready.
+                </p>
+                <Results analysis={results}>
+                  <div className="flex flex-col gap-md md:flex-row md:items-center">
+                    <Player
+                      audioRef={audioRef}
+                      playing={playing}
+                      onToggle={togglePlayback}
+                      durationSec={results.minutes * 60}
+                      waveform={results.waveform}
+                      speed={getSpeed()}
+                    />
+                    <Button
+                      variant="secondary"
+                      size="2xl"
+                      className="h-16 shadow-none"
+                      disabled={busy}
+                      onClick={recordAnother}
+                    >
+                      Record another
+                    </Button>
+                  </div>
+                </Results>
+                <div className="mt-16 flex justify-center">
+                  <Button variant="secondary" size="2xl" className="shadow-none" onClick={onExit}>
+                    Back to home
+                  </Button>
+                </div>
+              </div>
+            </div>
+            <Footer />
+          </>
         )}
       </div>
     </section>
@@ -323,7 +374,7 @@ function ActionPanel({
         role="status"
         className={cn(
           "text-center text-paragraph-regular text-muted-foreground",
-          quiet && "sr-only"
+          quiet && "sr-only",
         )}
       >
         {message}

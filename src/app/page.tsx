@@ -38,6 +38,7 @@ export default function Home() {
   const speech = useSpeechAnalysis();
 
   const landingActive = view === "landing" || leaving;
+  const showsResults = view === "ended" && speech.state.status === "done";
   const isAcquiringMic = status === "requesting" || status === "starting";
 
   const releaseStream = useCallback(() => {
@@ -130,7 +131,11 @@ export default function Home() {
           <WipBanner />
         </div>
       </div>
-      <TopBar solid={!landingActive} />
+      <TopBar
+        solid={!landingActive}
+        frosted={showsResults}
+        onHome={view === "ended" && !leaving ? handleExit : undefined}
+      />
       <div
         className={cn("landing-content flex flex-col flex-1", !landingActive && "is-away")}
         inert={!landingActive}
@@ -144,9 +149,12 @@ export default function Home() {
         <Footer />
       </div>
       {/* Sticky blur panel */}
-      {landingActive && (
+      {(landingActive || showsResults) && (
         <div
-          className="fixed bottom-0 left-0 right-0 h-24 pointer-events-none z-30"
+          className={cn(
+            "fixed bottom-0 left-0 right-0 h-24 pointer-events-none",
+            showsResults ? "z-45" : "z-30"
+          )}
           style={{
             backdropFilter: "blur(20px)",
             WebkitBackdropFilter: "blur(24px)",

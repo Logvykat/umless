@@ -33,7 +33,7 @@ function DotPatternStatic({ className, fadeBottom = false, style, variant = 'lig
     >
       <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
         <pattern
-          id="dot-pattern-static"
+          id={`dot-pattern-static-${variant}`}
           x="0"
           y="0"
           width="20"
@@ -49,7 +49,7 @@ function DotPatternStatic({ className, fadeBottom = false, style, variant = 'lig
             transform="rotate(45 12 12)"
           />
         </pattern>
-        <rect width="100%" height="100%" fill="url(#dot-pattern-static)" />
+        <rect width="100%" height="100%" fill={`url(#dot-pattern-static-${variant})`} />
       </svg>
     </div>
   );

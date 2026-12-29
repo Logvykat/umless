@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
+import { cn, formatTime } from "@/lib/utils";
 import {
   ARC_DOTS,
   MILESTONES,
@@ -14,11 +14,6 @@ import {
 /** The painted edge eases toward the real one, so a restart drains instead of snapping. */
 const FOLLOW_MS = 110;
 const HALF = VIEW_SIZE / 2;
-
-function formatTime(sec: number) {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${pad(Math.floor(sec / 60))}:${pad(sec % 60)}`;
-}
 
 interface TimerRingProps {
   /** Must be referentially stable: a new function restarts the paint loop. */

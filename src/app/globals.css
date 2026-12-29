@@ -466,6 +466,7 @@
   .is-revealed [data-reveal-child][data-stagger-index="3"] { animation-delay: 240ms; }
   .is-revealed [data-reveal-child][data-stagger-index="4"] { animation-delay: 320ms; }
   .is-revealed [data-reveal-child][data-stagger-index="5"] { animation-delay: 400ms; }
+  .is-revealed [data-reveal-child][data-stagger-index="6"] { animation-delay: 480ms; }
 
   .reveal-unit {
     opacity: 0;
@@ -522,7 +523,6 @@
 
 /* ─── RECORDING FLOW ──────────────────────────────────────────────────── */
 /* Landing blurs back, the stage fades in, then ring and controls settle.   */
-/* The ring's own screen. Once results arrive it shrinks to fit and they move in below. */
 .stage-screen {
   display: flex;
   flex-direction: column;
@@ -531,10 +531,11 @@
   min-height: 100svh;
   padding-top: var(--space-raw-24);
 }
-.stage-screen.has-results {
-  min-height: 0;
-  padding-top: var(--space-raw-36); /* clears the top bar */
-}
+/* Bows out like the landing page does, then the results take over. */
+.stage-screen.is-away { opacity: 0; }
+
+/* As faint as the recording screen at rest: this page is for reading. */
+.results-dots { opacity: 0.35; }
 
 .timer-ring {
   /* 440px as designed; shrinks for phones and short windows. */
@@ -615,9 +616,9 @@
     transition-delay: 0ms;
   }
   .stage-screen {
-    transition: min-height 700ms cubic-bezier(0.16, 1, 0.3, 1),
-      padding-top 700ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: opacity 350ms ease-out, filter 350ms ease-out; /* SWAP_MS */
   }
+  .stage-screen.is-away { filter: blur(16px); }
   .milestone-marker {
     /* overshoots, then settles */
     transition: transform 700ms cubic-bezier(0.34, 3.2, 0.5, 1), opacity 300ms ease-out;

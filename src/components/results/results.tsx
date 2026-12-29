@@ -29,20 +29,17 @@ function describePauses({ pauseCount, longestPauseSec }: Analysis) {
   return `Silences of a second or longer. The longest took ${longestPauseSec.toFixed(1)} seconds.`;
 }
 
-export function Results({ analysis }: { analysis: Analysis }) {
-  const { fillers, wordsPerMinute, pauseCount, wordCount } = analysis;
-  const total = fillers.reduce((sum, { count }) => sum + count, 0);
-
-  if (wordCount === 0) {
-    return (
-      <p className="pb-24 text-center text-paragraph-large text-muted-foreground">
-        We couldn&apos;t hear any words in this take.
-      </p>
-    );
-  }
-
+export function Results({
+  analysis,
+  children,
+}: {
+  analysis: Analysis;
+  /** The player row, right under the heading. */
+  children: React.ReactNode;
+}) {
+  const { wordCount } = analysis;
   return (
-    <section className="is-revealed mx-auto w-full max-w-[1100px] pt-16 pb-24">
+    <section className="is-revealed mx-auto w-full max-w-[1100px]">
       <h2
         className="mb-12 text-center font-display text-heading-2 font-semibold tracking-[-1px]"
         data-reveal-child
@@ -51,23 +48,48 @@ export function Results({ analysis }: { analysis: Analysis }) {
         The honest playback
       </h2>
 
+      <div className="mb-8" data-reveal-child data-stagger-index="1">
+        {children}
+      </div>
+
+      {wordCount === 0 ? (
+        <p
+          className="py-16 text-center text-paragraph-large text-muted-foreground"
+          data-reveal-child
+          data-stagger-index="2"
+        >
+          We couldn&apos;t hear any words in this take.
+        </p>
+      ) : (
+        <Findings analysis={analysis} />
+      )}
+    </section>
+  );
+}
+
+function Findings({ analysis }: { analysis: Analysis }) {
+  const { fillers, wordsPerMinute, pauseCount } = analysis;
+  const total = fillers.reduce((sum, { count }) => sum + count, 0);
+
+  return (
+    <>
       <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-3">
         <MetricCard
-          index={1}
+          index={2}
           icon={CircleGauge}
           value={wordsPerMinute}
           label={`${plural(wordsPerMinute, "word")} a minute`}
           description={describePace(wordsPerMinute)}
         />
         <MetricCard
-          index={2}
+          index={3}
           icon={MessageSquare}
           value={total}
           label={`filler ${plural(total, "word")}`}
           description={describeFillers(analysis, total)}
         />
         <MetricCard
-          index={3}
+          index={4}
           icon={PauseCircle}
           value={pauseCount}
           label={plural(pauseCount, "pause")}
@@ -80,7 +102,7 @@ export function Results({ analysis }: { analysis: Analysis }) {
           aria-label="Filler words, most frequent first"
           className="mb-8 flex flex-wrap justify-center gap-md"
           data-reveal-child
-          data-stagger-index="4"
+          data-stagger-index="5"
         >
           {fillers.map(({ label, count }) => (
             <li key={label}>
@@ -93,7 +115,7 @@ export function Results({ analysis }: { analysis: Analysis }) {
         </ul>
       )}
 
-      <div className="mx-auto max-w-[820px] pt-8" data-reveal-child data-stagger-index="5">
+      <div className="mx-auto max-w-[820px] pt-8" data-reveal-child data-stagger-index="6">
         <h3 className="mb-8 text-center font-display text-heading-3 font-semibold tracking-[-1px]">
           What we heard
         </h3>
@@ -103,7 +125,7 @@ export function Results({ analysis }: { analysis: Analysis }) {
           a filler.
         </p>
       </div>
-    </section>
+    </>
   );
 }
 
@@ -138,7 +160,7 @@ function MetricCard({
 
 function Transcript({ analysis: { transcript, matches } }: { analysis: Analysis }) {
   return (
-    <p className="rounded-2xl border border-border p-6 text-transcript">
+    <p className="rounded-2xl border border-border bg-background p-6 text-transcript">
       {matches.map(({ start, end }, i) => (
         <span key={start}>
           {transcript.slice(matches[i - 1]?.end ?? 0, start)}

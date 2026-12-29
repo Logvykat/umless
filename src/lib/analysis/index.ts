@@ -1,4 +1,4 @@
-import { SAMPLE_RATE, findPauses } from "./audio";
+import { SAMPLE_RATE, describeWaveform, findPauses } from "./audio";
 import { countFillers, findFillers, type FillerMatch } from "./fillers";
 
 export interface Analysis {
@@ -11,6 +11,8 @@ export interface Analysis {
   wordsPerMinute: number;
   pauseCount: number;
   longestPauseSec: number;
+  /** Loudness over time, 0–1. */
+  waveform: number[];
 }
 
 export function analyseSpeech(transcript: string, samples: Float32Array): Analysis {
@@ -27,5 +29,6 @@ export function analyseSpeech(transcript: string, samples: Float32Array): Analys
     wordsPerMinute: minutes > 0 ? Math.round(wordCount / minutes) : 0,
     pauseCount: pauses.length,
     longestPauseSec: Math.max(0, ...pauses),
+    waveform: describeWaveform(samples),
   };
 }
