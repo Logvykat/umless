@@ -6,11 +6,9 @@ import { MILESTONES } from "@/components/recording/ring-geometry";
 import { Button } from "@/components/ui/button";
 import { cn, formatTime } from "@/lib/utils";
 
-// The ring's dither, laid flat: 2px dots on a 4px grid.
-const PITCH = 4;
-const DOT_RADIUS = 1;
-const COLUMN = 2 * PITCH; // two dots wide, one dot of air
-const UPCOMING_ALPHA = 0.22;
+const BAR = 3; // also the height of a bar in silence, which makes it a dot
+const GAP = 3;
+const UPCOMING_ALPHA = 0.35;
 
 interface PlayerProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
@@ -54,7 +52,7 @@ export function Player({
       const dpr = window.devicePixelRatio;
       const playedX = (now / durationSec) * width;
       const color = getComputedStyle(canvas).color;
-      const key = [width, height, dpr, Math.round(playedX / PITCH), color].join();
+      const key = [width, height, dpr, Math.floor(playedX / (BAR + GAP)), color].join();
       if (key === drawnKey) return;
       drawnKey = key;
 
@@ -63,23 +61,17 @@ export function Player({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = color;
 
-      const columns = Math.floor((width + PITCH) / (COLUMN + PITCH));
-      const reach = Math.floor((height / 2 - DOT_RADIUS) / PITCH); // rows above the middle
-      for (let c = 0; c < columns; c++) {
-        const from = Math.floor((c / columns) * waveform.length);
-        const to = Math.max(from + 1, Math.floor(((c + 1) / columns) * waveform.length));
-        const rows = Math.round(Math.max(...waveform.slice(from, to), 0) * reach);
-        for (let dot = 0; dot < 2; dot++) {
-          const x = c * (COLUMN + PITCH) + dot * PITCH + DOT_RADIUS;
-          ctx.globalAlpha = x <= playedX ? 1 : UPCOMING_ALPHA;
-          ctx.beginPath();
-          for (let row = -rows; row <= rows; row++) {
-            const y = height / 2 + row * PITCH;
-            ctx.moveTo(x + DOT_RADIUS, y);
-            ctx.arc(x, y, DOT_RADIUS, 0, Math.PI * 2);
-          }
-          ctx.fill();
-        }
+      const bars = Math.floor((width + GAP) / (BAR + GAP));
+      for (let b = 0; b < bars; b++) {
+        const from = Math.floor((b / bars) * waveform.length);
+        const to = Math.max(from + 1, Math.floor(((b + 1) / bars) * waveform.length));
+        const loudest = Math.max(...waveform.slice(from, to), 0);
+        const x = b * (BAR + GAP);
+        const barHeight = BAR + loudest * (height - BAR);
+        ctx.globalAlpha = x + BAR <= playedX ? 1 : UPCOMING_ALPHA;
+        ctx.beginPath();
+        ctx.roundRect(x, (height - barHeight) / 2, BAR, barHeight, BAR / 2);
+        ctx.fill();
       }
     };
     frame = requestAnimationFrame(tick);
@@ -95,11 +87,12 @@ export function Player({
     <div
       role="group"
       aria-label="Your recording"
-      className="flex min-w-0 flex-1 items-center gap-sm rounded-full border border-border bg-card-surface py-2 pr-5 pl-2 md:gap-md md:pr-7"
+      className="flex min-w-0 flex-1 items-center gap-sm rounded-full bg-primary py-3 pr-6 pl-3 text-primary-foreground md:gap-lg md:pr-8"
     >
       <Button
+        variant="secondary"
         size="icon-2xl"
-        className="shrink-0"
+        className="shrink-0 md:size-14"
         aria-label={playing ? "Pause" : "Listen back"}
         onClick={onToggle}
       >
@@ -108,15 +101,15 @@ export function Player({
 
       <Time seconds={position * speed} />
 
-      <div className="relative h-12 min-w-0 flex-1 rounded-lg has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+      <div className="relative h-12 min-w-0 md:h-14 flex-1 rounded-lg has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
         <div className={cn("absolute inset-0", reached.length > 0 && "md:top-4")}>
-          <canvas ref={canvasRef} aria-hidden className="size-full text-foreground" />
+          <canvas ref={canvasRef} aria-hidden className="size-full" />
         </div>
         {reached.map(({ label, atSec }) => (
           <span
             key={label}
             aria-hidden
-            className="absolute inset-y-0 border-l border-foreground/40 pl-1 text-paragraph-mini leading-none font-semibold"
+            className="absolute inset-y-0 border-l border-current/50 pl-1 text-paragraph-mini leading-none font-semibold"
             style={{ left: `${(atSec / total) * 100}%` }}
           >
             {/* No room for labels on phones, or right at the end. */}

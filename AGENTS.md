@@ -113,7 +113,7 @@ landing  ──(hit record)──►  recording  ──(hit stop)──►  resu
 
 - **landing** — hero, value props, big "hit record" CTA. Functions as the breath moment.
 - **recording** — timer ring, voice modulation visual, pause/stop/restart controls.
-- **results** — the ring fades out once the analysis is done and a scrolling page takes over: "The honest playback", a player (the take as a waveform in the ring's dither, with 5/6/7m marks once reached) in line with "Save" (a WAV, since QuickTime can't open Chrome's WebM) and "Record another", then the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, and the transcript with fillers highlighted in an outlined block. No "done" message and no modal: the results are the message. The landing page's dots fade down the page, and its header blur, bottom blur and footer return. "Back to home" sits at the end; the logo goes home too. While the analysis runs, the ring stays with "Listen back", "Record another" and "Back to home" under it.
+- **results** — the ring fades out once the analysis is done and a scrolling page takes over: "The honest playback", a dark player, the page's visual anchor (the take as rounded bars, with 5/6/7m marks once reached) in line with "Save" (a WAV, since QuickTime can't open Chrome's WebM) and "Record another", then the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, and the transcript with fillers highlighted in an outlined block. No "done" message and no modal: the results are the message. The landing page's dots fade down the page, and its header blur, bottom blur and footer return. "Back to home" sits at the end; the logo goes home too. While the analysis runs, the ring stays with "Listen back", "Record another" and "Back to home" under it.
 
 **Mic permission:** browser prompts on first hit-record. If denied, the landing page surfaces a denied state inline (no separate route, no separate screen). The user can retry from there.
 
@@ -153,6 +153,7 @@ The dotted background pattern serves a dual role:
 - **The example prompt matters.** Without it Whisper drops hesitations entirely. Don't remove or tidy `EXAMPLE`.
 - **"um / uh" is one filler.** Neither people nor the model tell them apart reliably.
 - **Ambiguous words are matched narrowly** ("like", "so", "you know"). Missing one is better than flagging "I like cooking".
+- **Not English, or silent:** the model returns next to nothing for other languages. Fewer than 45 words per spoken minute shows "Was that English?" instead of numbers; no speech at all shows "We didn't hear you".
 - **Pauses come from the audio, not the transcript:** silences of 1 second or more between the first and last word.
 - **Copy:** never say "download"; nothing is installed. Say the model runs in the browser, the recording never leaves it, and the first time takes longer (about 80 MB). Results say "we heard", since some fillers are missed.
 

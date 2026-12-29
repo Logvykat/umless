@@ -345,7 +345,7 @@ export function RecordingStage({
                       <Button
                         variant="secondary"
                         size="2xl"
-                        className="h-16 flex-1 shadow-none"
+                        className="flex-1 shadow-none"
                         aria-label="Save recording"
                         disabled={saving}
                         onClick={save}
@@ -356,7 +356,7 @@ export function RecordingStage({
                       <Button
                         variant="secondary"
                         size="2xl"
-                        className="h-16 flex-1 shadow-none"
+                        className="flex-1 shadow-none"
                         disabled={busy}
                         onClick={recordAnother}
                       >

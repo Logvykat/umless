@@ -1,9 +1,16 @@
 "use client";
 
-import { CircleGauge, MessageSquare, PauseCircle, type LucideIcon } from "lucide-react";
+import {
+  CircleGauge,
+  Languages,
+  MessageSquare,
+  MicOff,
+  PauseCircle,
+  type LucideIcon,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import type { Analysis } from "@/lib/analysis";
+import type { Analysis, Outcome } from "@/lib/analysis";
 
 // The usual range for speeches and presentations, in words per minute.
 const PACE_MIN = 130;
@@ -29,6 +36,24 @@ function describePauses({ pauseCount, longestPauseSec }: Analysis) {
   return `Silences of a second or longer. The longest took ${longestPauseSec.toFixed(1)} seconds.`;
 }
 
+const NOTHING_COPY: Record<
+  Exclude<Outcome, "ok">,
+  { icon: LucideIcon; title: string; description: string }
+> = {
+  unclear: {
+    icon: Languages,
+    title: "Was that English?",
+    description:
+      "We heard you, but couldn't make out enough English words to analyse. For now, Umless only understands English. If that was English, try again closer to the mic.",
+  },
+  silent: {
+    icon: MicOff,
+    title: "We didn't hear you",
+    description:
+      "This take sounds silent. Check that the right microphone is on, then record another.",
+  },
+};
+
 export function Results({
   analysis,
   children,
@@ -37,11 +62,10 @@ export function Results({
   /** The player row, right under the heading. */
   children: React.ReactNode;
 }) {
-  const { wordCount } = analysis;
   return (
     <section className="is-revealed mx-auto w-full max-w-[1100px]">
       <h2
-        className="mb-12 text-center font-display text-heading-2 font-semibold tracking-[-1px]"
+        className="mb-10 text-center font-display text-heading-1 font-semibold tracking-[-1.5px] text-balance md:mb-14"
         data-reveal-child
         data-stagger-index="0"
       >
@@ -52,18 +76,45 @@ export function Results({
         {children}
       </div>
 
-      {wordCount === 0 ? (
-        <p
-          className="py-16 text-center text-paragraph-large text-muted-foreground"
-          data-reveal-child
-          data-stagger-index="2"
-        >
-          We couldn&apos;t hear any words in this take.
-        </p>
-      ) : (
+      {analysis.outcome === "ok" ? (
         <Findings analysis={analysis} />
+      ) : (
+        <NothingToAnalyse {...NOTHING_COPY[analysis.outcome]} />
       )}
     </section>
+  );
+}
+
+function NothingToAnalyse({
+  icon,
+  title,
+  description,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+}) {
+  return (
+    <Card
+      variant="feature"
+      className="items-center gap-6 py-16 text-center"
+      data-reveal-child
+      data-stagger-index="2"
+    >
+      <IconBubble icon={icon} />
+      <div className="flex max-w-[560px] flex-col gap-4">
+        <h3 className="font-display text-heading-2 font-semibold tracking-[-1px]">{title}</h3>
+        <p className="text-paragraph-large text-balance text-foreground/80">{description}</p>
+      </div>
+    </Card>
+  );
+}
+
+function IconBubble({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-background shadow-sm-soft">
+      <Icon className="size-6 text-foreground" strokeWidth={1.5} />
+    </div>
   );
 }
 
@@ -115,8 +166,8 @@ function Findings({ analysis }: { analysis: Analysis }) {
         </ul>
       )}
 
-      <div className="mx-auto max-w-[820px] pt-8" data-reveal-child data-stagger-index="6">
-        <h3 className="mb-8 text-center font-display text-heading-3 font-semibold tracking-[-1px]">
+      <div className="mx-auto max-w-[820px] pt-16" data-reveal-child data-stagger-index="6">
+        <h3 className="mb-8 text-center font-display text-heading-2 font-semibold tracking-[-1px]">
           What we heard
         </h3>
         <Transcript analysis={analysis} />
@@ -131,7 +182,7 @@ function Findings({ analysis }: { analysis: Analysis }) {
 
 function MetricCard({
   index,
-  icon: Icon,
+  icon,
   value,
   label,
   description,
@@ -144,12 +195,10 @@ function MetricCard({
 }) {
   return (
     <Card variant="feature" data-reveal-child data-stagger-index={index}>
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-background shadow-sm-soft">
-        <Icon className="size-6 text-foreground" strokeWidth={1.5} />
-      </div>
+      <IconBubble icon={icon} />
       <div className="flex flex-col gap-4">
         <h3 className="flex flex-col gap-1 font-display font-semibold tracking-[-1px]">
-          <span className="text-heading-2 tabular-nums">{value}</span>
+          <span className="text-metric tabular-nums">{value}</span>
           <span className="text-heading-4 tracking-normal">{label}</span>
         </h3>
         <p className="text-paragraph-large text-foreground/80">{description}</p>

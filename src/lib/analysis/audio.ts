@@ -41,14 +41,29 @@ function percentile(values: Float32Array, share: number) {
 }
 
 /**
- * Silences of a second or more between the first and last word. The threshold sits
- * between the room's noise and this speaker's voice, so it adapts to both.
+ * The level that tells speech from the room. It sits between the two, so it adapts
+ * to both the place and the speaker.
+ */
+function speechThreshold(frames: Float32Array) {
+  const voice = percentile(frames, 0.9);
+  const room = percentile(frames, 0.05);
+  return Math.max(room + 6, Math.min(voice - 22, room + (voice - room) * 0.4));
+}
+
+/** Roughly how long someone was actually speaking. */
+export function measureSpeech(samples: Float32Array) {
+  if (isSilent(samples)) return 0;
+  const frames = loudness(samples);
+  const threshold = speechThreshold(frames);
+  return frames.filter((level) => level >= threshold).length * FRAME_SEC;
+}
+
+/**
+ * Silences of a second or more between the first and last word.
  */
 export function findPauses(samples: Float32Array): number[] {
   const frames = loudness(samples);
-  const voice = percentile(frames, 0.9);
-  const room = percentile(frames, 0.05);
-  const threshold = Math.max(room + 6, Math.min(voice - 22, room + (voice - room) * 0.4));
+  const threshold = speechThreshold(frames);
 
   const pauses: number[] = [];
   let quiet = 0;
