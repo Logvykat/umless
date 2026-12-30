@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Moon, Sun, ArrowUpRight } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { toggleTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { ShareButton } from "./share-button";
 
 interface TopBarProps {
   /** Opaque background, for when dots sit right behind the bar. */
@@ -36,7 +37,7 @@ export function TopBar({ solid = false, frosted = false, onHome }: TopBarProps) 
   return (
     <nav
       className={cn(
-        "top-bar sticky top-0 z-50 flex items-center justify-between px-12",
+        "top-bar sticky top-0 z-50 flex items-center justify-between px-6 md:px-12",
         isScrolled
           ? "py-5 backdrop-blur-md border-b border-border"
           : "py-5 md:py-8 border-b border-border",
@@ -71,15 +72,7 @@ export function TopBar({ solid = false, frosted = false, onHome }: TopBarProps) 
           <Sun className="hidden dark:block" />
         </Button>
 
-        <Button
-          variant="secondary"
-          size="lg"
-          className="h-10 rounded-full px-4"
-          disabled
-        >
-          Share
-          <ArrowUpRight />
-        </Button>
+        <ShareButton />
       </div>
     </nav>
   );

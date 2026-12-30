@@ -279,6 +279,9 @@ export function RecordingStage({
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key !== "Escape" || leaving) return;
+    // The footer's dialog sits elsewhere on the page, but React still sends its keys here.
+    // Closing it must not leave the results and lose the take.
+    if (!event.currentTarget.contains(event.target as Node)) return;
     if (confirming) keepGoing();
     else requestExit();
   };

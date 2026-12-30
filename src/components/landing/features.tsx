@@ -37,7 +37,7 @@ export function Features() {
   return (
     <section
       ref={ref}
-      className={`pb-12 bg-background${isRevealed ? " is-revealed" : ""}`}
+      className={`px-6 pb-12 bg-background${isRevealed ? " is-revealed" : ""}`}
     >
       <div className="max-w-[1100px] mx-auto">
         <h2

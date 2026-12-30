@@ -1,17 +1,16 @@
 "use client";
 
+import { Mail } from "lucide-react";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { DitheredWordmark } from "./dithered-wordmark";
 import { Link } from "@/components/ui/link";
+import { PrivacyDialog } from "./privacy-dialog";
 
 const PORTFOLIO_URL = "https://kateryna-logvynenko.notion.site/";
 const ABOUT_URL = "https://thekitchenblog.substack.com/"; // ← swap for actual post URL
 
-const NAV_LINKS: { label: string; href: string; external: boolean; active: boolean }[] = [
-  { label: "About", href: ABOUT_URL, external: true, active: true },
-  { label: "Feedback", href: "#", external: false, active: false },
-  { label: "Privacy", href: "#", external: false, active: false },
-];
+/** Set outside the public repo. Without it the feedback link stays hidden. */
+const FEEDBACK_EMAIL = process.env.NEXT_PUBLIC_FEEDBACK_EMAIL;
 
 export function Footer() {
   const { ref, isRevealed } = useScrollReveal({ threshold: 0.2 });
@@ -27,19 +26,23 @@ export function Footer() {
           {/* Links + Made with row */}
           <div className="flex flex-col items-center gap-2 md:flex-row md:items-center md:justify-between">
             <nav className="flex items-center gap-2 flex-wrap justify-center md:justify-start">
-              {NAV_LINKS.map(({ label, href, external, active }) => (
+              <Link variant="nav" href={ABOUT_URL} external>
+                About
+              </Link>
+              <PrivacyDialog />
+              {/* An email rather than a form, which would need a server. */}
+              {FEEDBACK_EMAIL && (
                 <Link
-                  key={label}
                   variant="nav"
-                  href={href}
-                  external={external}
-                  disabled={!active}
+                  href={`mailto:${FEEDBACK_EMAIL}?subject=Umless%20feedback`}
+                  title={`Email ${FEEDBACK_EMAIL}`}
                 >
-                  {label}
+                  Feedback
+                  <Mail aria-hidden className="size-4 shrink-0" />
                 </Link>
-              ))}
+              )}
             </nav>
-            <span className="text-base opacity-30 hidden md:flex md:items-center">
+            <span className="text-base opacity-60 hidden md:flex md:items-center">
               Built with Claude & coffee by{" "}
               <Link variant="nav" href={PORTFOLIO_URL} external className="-ml-1.5">
                 Kate

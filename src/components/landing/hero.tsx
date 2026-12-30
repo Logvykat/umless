@@ -30,7 +30,7 @@ export function Hero(cta: RecordCtaProps) {
 
         {/* H1 — w-full so it fills the constrained container */}
         <h1
-          className="w-full font-display font-semibold text-[40px] leading-[46px] tracking-[-1.5px] text-foreground mb-6 md:text-[72px] md:leading-[80px]"
+          className="w-full font-display font-semibold text-[min(36px,9.6vw)] leading-[1.17] tracking-[-1.5px] text-foreground mb-6 md:text-[72px] md:leading-[80px]"
           data-reveal-child
           data-stagger-index="1"
         >
@@ -46,7 +46,7 @@ export function Hero(cta: RecordCtaProps) {
           data-stagger-index="2"
         >
           A free speech timer that catches your fillers, tracks your pace, and
-          respects your time. Built for Toastmasters milestones — 5, 6, and 7
+          respects your time. Built for Toastmasters milestones: 5, 6, and 7
           minutes.
         </p>
 

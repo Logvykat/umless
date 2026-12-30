@@ -38,7 +38,7 @@ export function Closer(cta: RecordCtaProps) {
           data-reveal-child
           data-stagger-index="2"
         >
-          Five or seven minutes. The Toastmasters speech you want to nail.
+          Five to seven minutes. The Toastmasters speech you want to nail.
         </p>
 
         <span data-reveal-child data-stagger-index="3">

@@ -59,6 +59,10 @@
   --green-900: #14532D;
   --green-950: #052E16;
 
+  /* Acid: the banner only. Everything else stays monochrome. */
+  --acid-lime:  #E2FF85;
+  --acid-green: #BDF5BC;
+
   /* Absolute */
   --white: #FFFFFF;
   --black: #000000;
@@ -280,8 +284,10 @@
   --copy:                     var(--alpha-black-80); /* body text under a heading */
   --icon-bubble:              var(--alpha-white-100);
 
-  /* The banner and the footer are dark in both themes. */
-  --banner-bg:                var(--brand-neutrals-950);
+  /* The banner looks the same in both themes, and footer text is always light. */
+  --banner-bg:                linear-gradient(90deg, var(--acid-green), var(--acid-lime) 50%, var(--acid-green));
+  --banner-text:              var(--brand-neutrals-950);
+  --banner-grain:             0.21;
   --footer-bg:                var(--brand-neutrals-800);
   --footer-border:            var(--footer-bg);
   --on-dark:                  var(--brand-neutrals-50);
@@ -335,14 +341,14 @@
   --dot-pattern-dark-bg:  var(--alpha-white-5);
   --timer-track:          var(--alpha-white-15);
 
-  /* Not in Figma yet. The footer is the darkest part of the page, set off by a line;
-     its wordmark lights up instead. A light footer was tried and outshone the page. */
+  /* Not in Figma yet. The footer mirrors light mode: lighter than the page, with dark
+     dots. Near-white was tried and outshone everything above it. */
   --copy:                 var(--brand-neutrals-400);
   --icon-bubble:          var(--brand-neutrals-800);
-  --banner-bg:            var(--brand-neutrals-800);
-  --footer-bg:            var(--brand-neutrals-950);
-  --footer-border:        var(--border);
-  --wordmark-dot:         var(--alpha-white-70);
+  --banner-grain:         0.3; /* the dark page around it swallows some of the texture */
+  --footer-bg:            var(--brand-neutrals-700);
+  --footer-border:        var(--footer-bg);
+  --wordmark-dot:         var(--alpha-black-70);
   --hover-ring-primary:   var(--alpha-white-15);
   --hover-ring-secondary: var(--alpha-white-10);
 }
@@ -409,7 +415,7 @@
   --color-section-bg:      var(--section-bg);
   --color-card-result-bg:  var(--card-result-bg);
   --color-card-working-bg: var(--card-working-bg);
-  --color-banner-bg:       var(--banner-bg);
+  --color-banner-text:     var(--banner-text);
   --color-footer-bg:       var(--footer-bg);
   --color-footer-border:   var(--footer-border);
   --color-copy:            var(--copy);
@@ -599,6 +605,19 @@
   .pill-carousel:has([data-popup-open]) {
     animation-play-state: paused;
   }
+}
+
+/* ─── BANNER ──────────────────────────────────────────────────────────── */
+/* A soft gradient under fine grain, like print. The grain is a small tile of noise. */
+.banner-surface { background: var(--banner-bg); }
+.banner-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--banner-grain);
+  mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1.6 1.6 0 0 -1.1 1.6 1.6 0 0 -1.1 1.6 1.6 0 0 -1.1 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
 }
 
 /* ─── RECORDING FLOW ──────────────────────────────────────────────────── */

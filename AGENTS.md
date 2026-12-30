@@ -153,6 +153,13 @@ The dotted background pattern serves a dual role:
 
 Results use the landing page's reveal (`useScrollReveal`, `reveal-up`): the heading comes in as the ring settles, the rest as it scrolls into view. The three card numbers count up once, when they scroll into view (`count-up.tsx`). That is the only extra motion here; don't animate the pills' counts or the transcript highlights.
 
+### Share and privacy
+
+- **Share** (`share-button.tsx`): on touch devices it opens the device's own share menu, elsewhere a dialog with the preview card and the link. The card is `src/app/opengraph-image.png`: the tagline, voice dots, and a pill in the banner's gradient.
+- **Privacy** (`privacy-dialog.tsx`): a dialog, not a page, because the footer also sits under the results and leaving would lose the take. Its text describes what the code does. Adding analytics, storage or another outside request means changing the text too.
+
+- **Feedback** (`footer.tsx`): an email link, not a form, because a form needs a server. The address comes from `NEXT_PUBLIC_FEEDBACK_EMAIL` (`.env.local` locally, project settings on Vercel) and stays out of this public repo. Without it the link is hidden.
+
 ### Speech analysis (results)
 
 `useSpeechAnalysis` drives a worker (`src/lib/analysis/transcriber.worker.ts`) and turns its transcript into numbers (`src/lib/analysis/`).
@@ -185,7 +192,7 @@ Tokens live in `src/app/globals.css` in a 4-layer architecture derived from Figm
 5. **Layer 3 — semantic tokens:** shadcn tokens (`--background`, `--primary`, `--muted`, etc.), sidebar tokens, typography CSS vars (`--font-size-heading-1`, `--line-height-heading-1`, etc.), and unofficial state tokens. These are what components should reference.
 6. **Layer 4 — product tokens:** `--page-surface`, `--nav-bg`, `--nav-border`, `--dot-pattern`, `--timer-track`, `--card-surface`, etc. These are the app-specific surface tokens.
 
-**Dark theme:** the `.dark` block in `globals.css` overrides Layers 3 and 4 with the values from `semantic.dark.tokens.json`, apart from the lines marked "tuned". `src/lib/theme.ts` sets the class before the first paint: the system's theme, until someone picks one (kept in localStorage). The banner and footer are dark in both themes (`banner-bg`, `footer-bg`, `on-dark`). Canvases read their colour when they paint, so they must repaint on a theme change (`onThemeChange`). Body text under a heading uses `text-copy`, icon circles `bg-icon-bubble`. Never use `bg-white` or a raw black in components.
+**Dark theme:** the `.dark` block in `globals.css` overrides Layers 3 and 4 with the values from `semantic.dark.tokens.json`, apart from the lines marked "tuned". `src/lib/theme.ts` sets the class before the first paint: the system's theme, until someone picks one (kept in localStorage). The banner looks the same in both themes: the one spot of colour in Umless (`--acid-*`), a soft gradient under fine grain. No dots there: the dot patterns belong to the ring and the voice. Outside the banner it only appears on the share card's pill; keep it out of the rest of the app. The footer mirrors itself: dark with light dots in light mode, mid-grey with dark dots in dark mode (`footer-bg`, `wordmark-dot`, `on-dark`). Canvases read their colour when they paint, so they must repaint on a theme change (`onThemeChange`). Body text under a heading uses `text-copy`, icon circles `bg-icon-bubble`. Never use `bg-white` or a raw black in components.
 
 **`@theme inline` exposure:**
 - Only Layer 3 + Layer 4 tokens are exposed as Tailwind utilities — primitives are intentionally excluded.

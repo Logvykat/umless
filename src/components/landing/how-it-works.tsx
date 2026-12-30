@@ -33,23 +33,23 @@ export function HowItWorks() {
           {STEPS.map(({ n, title, description }, idx) => (
             <div
               key={n}
-              className="flex items-start justify-between gap-6 p-[32px] md:items-center"
+              className="flex items-start justify-between gap-6 py-6 md:items-center md:px-6 md:py-8 lg:px-8"
               data-reveal-child
               data-stagger-index={idx + 1}
             >
-              <div className="flex items-center gap-6 shrink-0">
+              <div className="flex shrink-0 items-center gap-4 md:gap-6">
                 <div className="size-8 rounded-full bg-foreground flex items-center justify-center shrink-0">
                   <span className="text-sm font-semibold text-background leading-none">
                     {n}
                   </span>
                 </div>
-                <span className="font-display font-semibold text-[32px] leading-[36px] tracking-[-1px] text-foreground">
+                <span className="font-display text-heading-3 font-semibold tracking-[-1px] text-foreground">
                   {title}
                 </span>
               </div>
 
               {/* Description — hidden on mobile */}
-              <span className="hidden md:block font-display font-semibold text-[32px] leading-[36px] tracking-[-1px] text-muted-foreground text-right whitespace-nowrap">
+              <span className="hidden md:block font-display font-semibold text-[24px] leading-[32px] lg:text-[32px] lg:leading-[36px] tracking-[-1px] text-muted-foreground text-right whitespace-nowrap">
                 {description}
               </span>
             </div>
