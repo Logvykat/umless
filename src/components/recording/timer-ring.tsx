@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { onThemeChange } from "@/lib/theme";
 import { cn, formatTime } from "@/lib/utils";
 import {
   ARC_DOTS,
@@ -53,6 +54,9 @@ export function TimerRing({ getElapsedMs, getPlayedMs, compact = false }: TimerR
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
     resize();
+    const unsubscribe = onThemeChange(() => {
+      lastPainted = -1;
+    });
 
     const tick = (now: number) => {
       const elapsedSec = getElapsedMs() / 1000;
@@ -79,6 +83,7 @@ export function TimerRing({ getElapsedMs, getPlayedMs, compact = false }: TimerR
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      unsubscribe();
     };
   }, [getElapsedMs, getPlayedMs]);
 

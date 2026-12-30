@@ -106,7 +106,7 @@ export function Results({
           {title}
         </h2>
         <p
-          className="mt-3 text-paragraph-large text-balance text-foreground/80"
+          className="mt-3 text-paragraph-large text-balance text-copy"
           data-reveal-child
           data-stagger-index="1"
         >
@@ -120,7 +120,7 @@ export function Results({
 
 function IconBubble({ icon: Icon }: { icon: LucideIcon }) {
   return (
-    <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-background shadow-sm-soft">
+    <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-icon-bubble shadow-sm-soft">
       <Icon className="size-6 text-foreground" strokeWidth={1.5} />
     </div>
   );
@@ -240,7 +240,7 @@ function MetricCard({
           />
           <span className="text-heading-4 tracking-normal">{label}</span>
         </h3>
-        <p className="text-paragraph-large text-foreground/80">{description}</p>
+        <p className="text-paragraph-large text-copy">{description}</p>
       </div>
     </Card>
   );

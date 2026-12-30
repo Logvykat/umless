@@ -41,7 +41,7 @@ export function Hero(cta: RecordCtaProps) {
 
         {/* Subtitle — 18px Inter, line-height 32px per Figma (paragraph/title) */}
         <p
-          className="text-[18px] leading-[32px] text-foreground/80 max-w-[485px] mb-9"
+          className="text-[18px] leading-[32px] text-copy max-w-[485px] mb-9"
           data-reveal-child
           data-stagger-index="2"
         >

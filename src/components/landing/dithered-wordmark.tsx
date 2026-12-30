@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { isDark, onThemeChange } from "@/lib/theme";
 
 // The timer ring's dither: 2px dots on a 4px grid.
 const PITCH = 4;
@@ -23,8 +24,9 @@ export function DitheredWordmark({ text, className }: { text: string; className?
     const draw = () => {
       const width = canvas.parentElement?.clientWidth ?? 0;
       const dpr = window.devicePixelRatio;
-      if (width === 0 || drawnFor === `${width} ${dpr}`) return;
-      drawnFor = `${width} ${dpr}`;
+      const key = `${width} ${dpr} ${isDark()}`;
+      if (width === 0 || drawnFor === key) return;
+      drawnFor = key;
 
       const { fontFamily, fontWeight, color } = getComputedStyle(canvas);
       const font = (size: number) => `${fontWeight} ${size}px ${fontFamily}`;
@@ -65,10 +67,14 @@ export function DitheredWordmark({ text, className }: { text: string; className?
     };
 
     const observer = new ResizeObserver(draw);
+    const unsubscribe = onThemeChange(draw);
     document.fonts.ready.then(() => {
       if (canvas.parentElement) observer.observe(canvas.parentElement);
     });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      unsubscribe();
+    };
   }, [text]);
 
   return <canvas ref={canvasRef} aria-hidden className={className} />;

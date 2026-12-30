@@ -276,6 +276,75 @@
   --section-bg:               var(--muted);
   --card-result-bg:           var(--card);
   --card-working-bg:          var(--muted);
+
+  --copy:                     var(--alpha-black-80); /* body text under a heading */
+  --icon-bubble:              var(--alpha-white-100);
+
+  /* The banner and the footer are dark in both themes. */
+  --banner-bg:                var(--brand-neutrals-950);
+  --footer-bg:                var(--brand-neutrals-800);
+  --footer-border:            var(--footer-bg);
+  --on-dark:                  var(--brand-neutrals-50);
+  --on-dark-link:             var(--brand-neutrals-200);
+  --on-dark-link-hover:       var(--alpha-white-100);
+
+  --hover-ring-primary:       rgba(38, 38, 38, 0.12);
+  --hover-ring-secondary:     rgba(229, 229, 229, 0.5);
+}
+
+/* ─── DARK THEME ──────────────────────────────────────────────────────── */
+/* Values from semantic.dark.tokens.json, set by the .dark class on <html>.
+   Lines marked "tuned" differ from Figma, which still has to catch up. */
+.dark {
+  color-scheme: dark;
+
+  --background:           var(--brand-neutrals-950);
+  --foreground:           var(--brand-neutrals-50);
+  --primary:              var(--brand-neutrals-200); /* tuned: less glare */
+  --primary-foreground:   var(--brand-neutrals-950);
+  --secondary:            var(--brand-neutrals-800);
+  --secondary-foreground: var(--brand-neutrals-100);
+  --muted:                var(--brand-neutrals-900);
+  --muted-foreground:     var(--brand-neutrals-400);
+  --accent:               var(--brand-neutrals-700);
+  --accent-foreground:    var(--brand-neutrals-100);
+  --destructive:          #9E4042; /* a raw value in Figma too */
+  --border:               var(--brand-neutrals-800); /* tuned: was too bright */
+  --input:                var(--alpha-white-5);
+  --ring:                 var(--brand-neutrals-700);
+
+  --card:                 var(--brand-neutrals-900);
+  --card-foreground:      var(--alpha-white-100);
+  --popover:              var(--alpha-white-100);
+  --popover-foreground:   var(--alpha-black-100);
+
+  --sidebar:              var(--brand-neutrals-950);
+  --sidebar-foreground:   var(--brand-neutrals-300);
+  --sidebar-accent:       var(--brand-neutrals-900);
+  --sidebar-primary:      var(--brand-neutrals-50);
+
+  --foreground-alt:       var(--brand-neutrals-300);
+  --ghost-hover:          var(--alpha-white-10);
+  --primary-hover:        var(--brand-neutrals-300);
+  --secondary-hover:      var(--brand-neutrals-900);
+
+  --page-surface:         var(--brand-neutrals-950);
+  --card-surface:         var(--brand-neutrals-900);
+  --nav-bg:               var(--alpha-black-80);
+  --dot-pattern-light-bg: var(--alpha-white-20);
+  --dot-pattern-dark-bg:  var(--alpha-white-5);
+  --timer-track:          var(--alpha-white-15);
+
+  /* Not in Figma yet. The footer is the darkest part of the page, set off by a line;
+     its wordmark lights up instead. A light footer was tried and outshone the page. */
+  --copy:                 var(--brand-neutrals-400);
+  --icon-bubble:          var(--brand-neutrals-800);
+  --banner-bg:            var(--brand-neutrals-800);
+  --footer-bg:            var(--brand-neutrals-950);
+  --footer-border:        var(--border);
+  --wordmark-dot:         var(--alpha-white-70);
+  --hover-ring-primary:   var(--alpha-white-15);
+  --hover-ring-secondary: var(--alpha-white-10);
 }
 
 /* ─── MOBILE TYPOGRAPHY ───────────────────────────────────────────────── */
@@ -340,6 +409,14 @@
   --color-section-bg:      var(--section-bg);
   --color-card-result-bg:  var(--card-result-bg);
   --color-card-working-bg: var(--card-working-bg);
+  --color-banner-bg:       var(--banner-bg);
+  --color-footer-bg:       var(--footer-bg);
+  --color-footer-border:   var(--footer-border);
+  --color-copy:            var(--copy);
+  --color-icon-bubble:     var(--icon-bubble);
+  --color-on-dark:         var(--on-dark);
+  --color-on-dark-link:    var(--on-dark-link);
+  --color-on-dark-link-hover: var(--on-dark-link-hover);
 
   /* Spacing — named semantic scale (adds p-xs, gap-md, etc. as Tailwind utilities) */
   --spacing-3xs: var(--space-raw-0_5);
@@ -612,6 +689,12 @@
 /* The round trio is symmetrical: middle first, then both sides together. */
 .control-group.is-centered > * { --control-delay: calc(var(--control-base) + 80ms); }
 .control-group.is-centered > :nth-child(2) { --control-delay: var(--control-base); }
+/* Keeps the voice dots from running behind the words. */
+.stage-note {
+  border-radius: 999px;
+  background: var(--background);
+  box-shadow: 0 0 12px 10px var(--background);
+}
 .control-group.is-hidden { pointer-events: none; }
 .control-group.is-hidden > * { opacity: 0; }
 
@@ -683,7 +766,7 @@ body:has(.control-group.is-hidden) .top-bar {
     transition: box-shadow 150ms ease-out;
   }
   .hover-ring-primary:hover {
-    box-shadow: 0 10px 15px -3px var(--alpha-black-15), 0 4px 6px -4px var(--alpha-black-15), 0 0 0 4px rgba(38, 38, 38, 0.12);
+    box-shadow: 0 10px 15px -3px var(--alpha-black-15), 0 4px 6px -4px var(--alpha-black-15), 0 0 0 4px var(--hover-ring-primary);
   }
   .hover-ring-primary:active {
     box-shadow: 0 6px 10px -3px var(--alpha-black-10), 0 2px 4px -4px var(--alpha-black-10);
@@ -692,9 +775,9 @@ body:has(.control-group.is-hidden) .top-bar {
     transition: box-shadow 150ms ease-out;
   }
   .hover-ring-secondary:hover {
-    box-shadow: 0 0 0 4px rgba(229, 229, 229, 0.5);
+    box-shadow: 0 0 0 4px var(--hover-ring-secondary);
   }
   .hover-ring-secondary:active {
-    box-shadow: 0 0 0 2px rgba(229, 229, 229, 0.5);
+    box-shadow: 0 0 0 2px var(--hover-ring-secondary);
   }
 }

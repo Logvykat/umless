@@ -11,7 +11,6 @@ import {
 import {
   CircleX,
   Download,
-  Mic,
   Pause,
   Play,
   RotateCw,
@@ -38,12 +37,17 @@ const MOVE_MS = 900;
 /** The stop button becomes the play button, so a double click must not start playback. */
 const DOUBLE_CLICK_MS = 500;
 
-/** Both actions throw the take away, so both pause first and ask. */
-type PendingAction = "discard" | "restart";
+/** Each throws the take away, so each asks first. `replace` is for a finished take. */
+type PendingAction = "discard" | "restart" | "replace";
 
-const CONFIRM_COPY: Record<PendingAction, { prompt: string; action: string }> = {
-  discard: { prompt: "Paused. Discard this take?", action: "Discard" },
-  restart: { prompt: "Paused. Start over from zero?", action: "Start over" },
+const CONFIRM_COPY: Record<PendingAction, { prompt: string; keep: string; action: string }> = {
+  discard: { prompt: "Paused. Discard this take?", keep: "Keep going", action: "Discard" },
+  restart: { prompt: "Paused. Start over from zero?", keep: "Keep going", action: "Start over" },
+  replace: {
+    prompt: "This take isn't saved. Start over?",
+    keep: "Keep it",
+    action: "Start over",
+  },
 };
 
 function describeAnalysis(state: AnalysisState, hasAudio: boolean) {
@@ -74,7 +78,7 @@ interface RecordingStageProps {
   onRetryAnalysis: () => void;
   /** True while the exit animation plays, just before unmount. */
   leaving: boolean;
-  /** Blocks "Record another" while the mic is being re-acquired. */
+  /** Blocks a new take while the mic is being re-acquired. */
   busy: boolean;
   onPause: () => void;
   onResume: () => void;
@@ -109,6 +113,8 @@ export function RecordingStage({
   // The first controls wait for the ring to arrive; later swaps are immediate.
   const [settled, setSettled] = useState(false);
   const live = !ended && !pending;
+  // A question asked midway is moot if the take ends meanwhile, e.g. when the mic drops.
+  const confirming = pending !== null && (pending === "replace") === ended ? pending : null;
   const hasResults = ended && analysis.status === "done";
   const waiting = ended && (analysis.status === "loading" || analysis.status === "analysing");
   const controlsHidden = useIdle(CONTROLS_IDLE_MS, live);
@@ -117,6 +123,7 @@ export function RecordingStage({
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savedUrl, setSavedUrl] = useState<string | null>(null);
 
   // While Umless listens, the ring shows how far into the take it has got.
   const getScan = useScan(analysis);
@@ -219,18 +226,20 @@ export function RecordingStage({
   const canPlay = ended && takeUrl !== null;
 
   const ask = (action: PendingAction) => {
-    onPause();
+    if (ended) audioRef.current?.pause();
+    else onPause();
     setSettled(true);
     setPending(action);
   };
 
   const keepGoing = () => {
     setPending(null);
-    onResume();
+    if (!ended) onResume();
   };
 
   const confirm = () => {
     if (pending === "discard") return onExit();
+    if (pending === "replace") return recordAnother();
     setPending(null);
     onRestart();
   };
@@ -242,11 +251,18 @@ export function RecordingStage({
     onRecordAnother();
   };
 
+  const startOver = () => {
+    if (!ended) ask("restart");
+    else if (takeUrl && savedUrl !== takeUrl) ask("replace");
+    else recordAnother();
+  };
+
   const save = async () => {
     if (!takeUrl) return;
     setSaving(true);
     try {
       await saveRecording(takeUrl);
+      setSavedUrl(takeUrl);
     } catch (error) {
       console.error("Couldn't save the recording:", error);
     } finally {
@@ -263,7 +279,7 @@ export function RecordingStage({
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key !== "Escape" || leaving) return;
-    if (pending && !ended) keepGoing();
+    if (confirming) keepGoing();
     else requestExit();
   };
 
@@ -325,7 +341,7 @@ export function RecordingStage({
             ref={controlsRef}
             className="relative -mt-5 flex min-h-32 w-full justify-center px-4"
           >
-            {(live || ended) && (
+            {!confirming && (
               <div
                 key="controls"
                 className={cn(
@@ -337,10 +353,10 @@ export function RecordingStage({
                 {/* Spans carry the reveal, so it never fights the buttons' own transitions. */}
                 <span>
                   <SideButton
-                    label={ended ? "Record another" : "Start over"}
-                    icon={ended ? Mic : RotateCw}
+                    label="Start over"
+                    icon={RotateCw}
                     disabled={busy}
-                    onClick={ended ? recordAnother : () => ask("restart")}
+                    onClick={startOver}
                   />
                 </span>
                 <span>
@@ -356,7 +372,7 @@ export function RecordingStage({
                 </span>
                 <span>
                   <SideButton
-                    label={ended ? "Save recording" : "Discard recording"}
+                    label={ended ? "Save take" : "Discard take"}
                     icon={ended ? Download : CircleX}
                     disabled={ended && (saving || !takeUrl)}
                     onClick={ended ? save : () => ask("discard")}
@@ -365,19 +381,19 @@ export function RecordingStage({
               </div>
             )}
 
-            {!ended && pending && (
-              <ActionPanel key={pending} message={CONFIRM_COPY[pending].prompt}>
+            {confirming && (
+              <ActionPanel key={confirming} message={CONFIRM_COPY[confirming].prompt}>
                 <Button size="2xl" autoFocus onClick={keepGoing}>
-                  Keep going
+                  {CONFIRM_COPY[confirming].keep}
                 </Button>
                 <Button variant="secondary" size="2xl" className="shadow-none" onClick={confirm}>
-                  {CONFIRM_COPY[pending].action}
+                  {CONFIRM_COPY[confirming].action}
                 </Button>
               </ActionPanel>
             )}
 
             {/* Hangs below the buttons, so nothing moves when it comes and goes. */}
-            {ended && !results && (
+            {ended && !results && !confirming && (
               <div
                 className={cn(
                   "control-group absolute top-30 flex flex-col items-center gap-md pb-6 transition-opacity duration-500",
@@ -386,7 +402,7 @@ export function RecordingStage({
               >
                 <p
                   role="status"
-                  className="text-center text-paragraph-regular text-muted-foreground"
+                  className="stage-note text-center text-paragraph-regular text-muted-foreground"
                 >
                   {describeAnalysis(analysis, takeUrl !== null)}
                   {analysis.status === "loading" && (
@@ -419,7 +435,7 @@ export function RecordingStage({
             <Results analysis={results} seconds={getDuration() * getSpeed()} />
             <div className="mt-16 flex flex-wrap justify-center gap-sm">
               <Button size="2xl" disabled={busy} onClick={recordAnother}>
-                Record another
+                New take
               </Button>
               <Button variant="secondary" size="2xl" className="shadow-none" onClick={onExit}>
                 Back to home
@@ -465,7 +481,10 @@ function SideButton({
 function ActionPanel({ message, children }: { message: string; children: React.ReactNode }) {
   return (
     <div className="control-group flex flex-col items-center gap-md">
-      <p role="status" className="text-center text-paragraph-regular text-muted-foreground">
+      <p
+        role="status"
+        className="stage-note text-center text-paragraph-regular text-muted-foreground"
+      >
         {message}
       </p>
       <div className="flex flex-wrap justify-center gap-sm">{children}</div>

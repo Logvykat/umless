@@ -10,8 +10,8 @@ const linkVariants = cva(
   {
     variants: {
       variant: {
-        default: "text-accent underline underline-offset-4 hover:text-background",
-        nav: "px-3 py-2 rounded-lg text-base font-medium text-accent hover:text-background",
+        default: "text-on-dark-link underline underline-offset-4 hover:text-on-dark-link-hover",
+        nav: "px-3 py-2 rounded-lg text-base font-medium text-on-dark-link hover:text-on-dark-link-hover",
       },
       disabled: {
         true: "pointer-events-none cursor-not-allowed opacity-30",

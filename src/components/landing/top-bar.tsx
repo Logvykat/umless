@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Moon, ArrowUpRight } from "lucide-react";
+import { Moon, Sun, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
+import { toggleTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 interface TopBarProps {
@@ -62,10 +63,12 @@ export function TopBar({ solid = false, frosted = false, onHome }: TopBarProps) 
           variant="secondary"
           size="icon-lg"
           className="size-10 rounded-full"
-          aria-label="Toggle theme (coming soon)"
-          disabled
+          aria-label="Switch between light and dark"
+          onClick={toggleTheme}
         >
-          <Moon />
+          {/* CSS picks the icon: the server can't know the theme. */}
+          <Moon className="dark:hidden" />
+          <Sun className="hidden dark:block" />
         </Button>
 
         <Button

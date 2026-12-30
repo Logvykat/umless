@@ -77,7 +77,7 @@ AGENTS.md              This file
 
 ## Design pipeline & sources of truth
 
-This is **Figma-first**. Code follows design, not the other way around.
+**Until launch, code leads.** The design is being polished in code, and Figma catches up in one pass before launch, on a new page next to the original designs. Don't "correct" code to match Figma until then. After that it goes back to Figma-first: code follows design.
 
 | For...                        | Source of truth                                    |
 |-------------------------------|----------------------------------------------------|
@@ -86,7 +86,7 @@ This is **Figma-first**. Code follows design, not the other way around.
 | Custom component behavior     | **The component code itself** (commented inline)   |
 
 When Figma and code disagree:
-- For **design intent** (what something *should* be) — Figma wins. Update code to match.
+- For **design intent** (what something *should* be) — Figma wins again after the sync. Until then, code.
 - For **what's shipped** (what's actually rendered) — code wins. Don't pretend Figma matches if it doesn't.
 - Document drift in code comments where it lives, not in a separate doc.
 
@@ -113,8 +113,8 @@ landing  ──(hit record)──►  recording  ──(hit stop)──►  resu
 
 - **landing** — hero, value props, big "hit record" CTA. Functions as the breath moment.
 - **recording** — timer ring, voice modulation visual, pause/stop/restart controls.
-- **results** — the ring and its three buttons stay as they are and move up; the results follow below. A heading that says what the ring shows ("Under 5 minutes", "Right on time", "Over 7 minutes") with one line of context, the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, the transcript with fillers highlighted in an outlined full-width block, "Record another" and "Back to home", and the footer. If there is nothing to analyse, the heading says why instead. The logo works everywhere: it scrolls up on the landing page and asks before discarding a running take.
-- **between recording and results** — on stop, the three buttons turn into new ones in place: start over → record another, stop → play / pause, discard → save (a WAV, since QuickTime can't open Chrome's WebM). They work right away. Meanwhile the ring rewinds and scans through the take again (`useScan`), and the dots replay the take's own loudness. When done, the ring finishes its lap and moves up (FLIP in `recording-stage.tsx`).
+- **results** — the ring and its three buttons stay as they are and move up; the results follow below. A heading that says what the ring shows ("Under 5 minutes", "Right on time", "Over 7 minutes") with one line of context, the landing page's feature cards (pace, filler words, pauses), filler pills with counts in descending order, the transcript with fillers highlighted in an outlined full-width block, "New take" and "Back to home", and the footer. If there is nothing to analyse, the heading says why instead. The logo works everywhere: it scrolls up on the landing page and asks before discarding a running take.
+- **between recording and results** — on stop, the three buttons turn into new ones in place: start over stays (and asks first if the take isn't saved), stop → play / pause, discard → save (a WAV, since QuickTime can't open Chrome's WebM). They work right away. Meanwhile the ring rewinds and scans through the take again (`useScan`), and the dots replay the take's own loudness. When done, the ring finishes its lap and moves up (FLIP in `recording-stage.tsx`).
 
 An earlier version with a dark waveform bar instead of the ring lives on the `option-player-bar` branch.
 
@@ -184,6 +184,8 @@ Tokens live in `src/app/globals.css` in a 4-layer architecture derived from Figm
 4. **Layer 2 — brand aliases:** `--brand-neutrals-50` … `--brand-neutrals-950` → `var(--neutral-*)`. Use these in Layer 3 definitions, not in components.
 5. **Layer 3 — semantic tokens:** shadcn tokens (`--background`, `--primary`, `--muted`, etc.), sidebar tokens, typography CSS vars (`--font-size-heading-1`, `--line-height-heading-1`, etc.), and unofficial state tokens. These are what components should reference.
 6. **Layer 4 — product tokens:** `--page-surface`, `--nav-bg`, `--nav-border`, `--dot-pattern`, `--timer-track`, `--card-surface`, etc. These are the app-specific surface tokens.
+
+**Dark theme:** the `.dark` block in `globals.css` overrides Layers 3 and 4 with the values from `semantic.dark.tokens.json`, apart from the lines marked "tuned". `src/lib/theme.ts` sets the class before the first paint: the system's theme, until someone picks one (kept in localStorage). The banner and footer are dark in both themes (`banner-bg`, `footer-bg`, `on-dark`). Canvases read their colour when they paint, so they must repaint on a theme change (`onThemeChange`). Body text under a heading uses `text-copy`, icon circles `bg-icon-bubble`. Never use `bg-white` or a raw black in components.
 
 **`@theme inline` exposure:**
 - Only Layer 3 + Layer 4 tokens are exposed as Tailwind utilities — primitives are intentionally excluded.

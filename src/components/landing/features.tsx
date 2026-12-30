@@ -57,7 +57,7 @@ export function Features() {
               data-stagger-index={idx + 1}
             >
               {/* Icon container — white rounded square, soft shadow */}
-              <div className="size-12 rounded-[40px] bg-white flex items-center justify-center shrink-0 shadow-sm-soft">
+              <div className="size-12 rounded-[40px] bg-icon-bubble flex items-center justify-center shrink-0 shadow-sm-soft">
                 <Icon className="size-6 text-foreground" strokeWidth={1.5} />
               </div>
 
@@ -65,7 +65,7 @@ export function Features() {
                 <h3 className="font-display font-semibold text-[32px] leading-[36px] tracking-[-1px] text-foreground">
                   {title}
                 </h3>
-                <p className="text-[18px] leading-[27px] text-foreground/80">
+                <p className="text-[18px] leading-[27px] text-copy">
                   {description}
                 </p>
               </div>

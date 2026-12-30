@@ -19,7 +19,7 @@ export function Footer() {
   return (
     <footer
       ref={ref}
-      className={`relative z-40 bg-primary text-primary-foreground overflow-hidden${isRevealed ? " is-revealed" : ""}`}
+      className={`relative z-40 border-t border-footer-border bg-footer-bg text-on-dark overflow-hidden${isRevealed ? " is-revealed" : ""}`}
     >
       <div className="flex flex-col items-center pt-[64px] pb-[64px] reveal-unit">
         <div className="w-full max-w-[1100px] px-7 md:px-0 flex flex-col gap-[32px]">

@@ -16,7 +16,7 @@ export function Closer(cta: RecordCtaProps) {
       <DotPattern variant="dark"/>
 
       <div className="relative z-10 flex flex-col items-center text-center max-w-[32rem] md:max-w-[40rem] mx-auto">
-        <div className="size-12 rounded-full bg-background flex items-center justify-center shadow-sm-soft mb-8">
+        <div className="size-12 rounded-full bg-icon-bubble flex items-center justify-center shadow-sm-soft mb-8">
           <Mic
             className="size-6 text-foreground"
             strokeWidth={1.5}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { isDark } from "@/lib/theme";
 
 // Same grid as the landing page's DotPattern: 4px diamonds, 20px apart.
 const PITCH = 20;
@@ -142,7 +143,7 @@ export function VoiceField({ getLevel, active, originRef }: VoiceFieldProps) {
 
       // At rest nothing changes, so skip painting altogether.
       const quiet = history.every((v) => v < 0.004);
-      const key = quiet ? [width, height, dpr, cx, cy, half].join() : "";
+      const key = quiet ? [width, height, dpr, cx, cy, half, isDark()].join() : "";
       if (quiet && key === drawnKey) return;
       drawnKey = key;
 
