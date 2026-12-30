@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Umless MCP test</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 0; padding: 20px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { margin: 0 0 12px; }
+  button { font: inherit; padding: 8px 14px; margin: 0 6px 12px 0; border-radius: 99px; border: 1px solid; background: none; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .4; cursor: default; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 3px 0; overflow-wrap: anywhere; }
+  .no { font-weight: 700; }
+  .info, .wait { opacity: .7; }
+</style>
+</head>
+<body>
+<h1>Umless MCP test</h1>
+<p>Press Start, then read aloud: “Um, so today I, uh, want to talk about, um, coffee, and, uh, why I drink it.”</p>
+<button id="start" disabled>Start</button><button id="send" disabled>Send report to chat</button><button id="open">Open Umless</button>
+<ul id="rows"></ul>
+<script type="module">/*VIEW*/</script>
+</body>
+</html>
