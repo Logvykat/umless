@@ -532,7 +532,9 @@
   align-items: center;
   justify-content: center;
   min-height: 100svh;
-  padding-top: var(--space-raw-24);
+  /* As tall as the controls below the ring, so the ring sits in the exact centre
+     and stays put when the top bar comes and goes. */
+  padding-top: 108px;
 }
 
 /* Results: ring and controls move up, the results follow below. */
@@ -541,6 +543,9 @@
   flex-direction: column;
   align-items: center;
   padding-top: var(--space-raw-32);
+}
+@media (min-width: 768px) {
+  .results-hero { padding-top: 160px; } /* the top bar is taller here */
 }
 .results-hero .timer-ring { width: min(360px, calc(100vw - 32px)); }
 
@@ -562,7 +567,7 @@
 .timer-ring {
   container-type: inline-size;
   /* 440px as designed; shrinks for phones and short windows. */
-  width: min(440px, calc(100vw - 32px), max(260px, calc(100svh - 270px)));
+  width: min(440px, calc(100vw - 32px), max(260px, calc(100svh - 300px)));
 }
 
 .landing-content.is-away {
@@ -610,6 +615,12 @@
 .control-group.is-hidden { pointer-events: none; }
 .control-group.is-hidden > * { opacity: 0; }
 
+/* The top bar leaves and returns together with the recording controls. */
+body:has(.control-group.is-hidden) .top-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* A reached milestone stays a little bigger, so progress reads at a glance. */
 .milestone-marker.is-reached {
   transform: scale(1.5);
@@ -644,6 +655,10 @@
     transform: translateY(12px);
     transition-delay: 0ms;
   }
+  .top-bar {
+    transition: all 250ms ease-out, opacity 450ms ease-out, transform 450ms ease-out;
+  }
+  body:has(.control-group.is-hidden) .top-bar { transform: translateY(-12px); }
   .timer-ring-time { transition: font-size 400ms ease-out; }
   .ring-playback { animation: ring-playback-in 500ms ease-out 200ms backwards; }
   /* A button's icon turning into the next one. */

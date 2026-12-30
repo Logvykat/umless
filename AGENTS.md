@@ -149,6 +149,10 @@ The dotted background pattern serves a dual role:
 - **Output:** `src/components/recording/voice-field.tsx`. Tuning values (rest and voice opacity, patch size, drift, delay, attack / release) are the constants at the top of the file.
 - **Performance:** one canvas, repainted per frame and skipped entirely at rest. Don't animate dots as individual DOM or SVG elements. With reduced motion on, the field stays still.
 
+### Results reveal
+
+Results use the landing page's reveal (`useScrollReveal`, `reveal-up`): the heading comes in as the ring settles, the rest as it scrolls into view. The three card numbers count up once, when they scroll into view (`count-up.tsx`). That is the only extra motion here; don't animate the pills' counts or the transcript highlights.
+
 ### Speech analysis (results)
 
 `useSpeechAnalysis` drives a worker (`src/lib/analysis/transcriber.worker.ts`) and turns its transcript into numbers (`src/lib/analysis/`).
@@ -164,7 +168,7 @@ The dotted background pattern serves a dual role:
 
 ### Auto-hide controls (recording state)
 
-Start over / stop / discard controls fade out after 4 seconds of inactivity during recording and return on any pointer or key activity (`useIdle`). They use the landing page's reveal motion (12px, 450ms), but symmetrically: the middle button returns first, both sides 80ms later, and all three leave together. Start over and discard pause first, then ask for confirmation.
+Start over / stop / discard controls fade out after 4 seconds of inactivity during recording and return on any pointer or key activity (`useIdle`). They use the landing page's reveal motion (12px, 450ms), but symmetrically: the middle button returns first, both sides 80ms later, and all three leave together. The top bar hides and returns with them (`body:has(…)` in `globals.css`); the ring sits in the exact centre of the window either way, so it never moves. Start over and discard pause first, then ask for confirmation.
 
 ---
 

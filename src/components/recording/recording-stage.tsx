@@ -380,7 +380,7 @@ export function RecordingStage({
             {ended && !results && (
               <div
                 className={cn(
-                  "control-group absolute top-26 flex flex-col items-center gap-md pb-6 transition-opacity duration-500",
+                  "control-group absolute top-30 flex flex-col items-center gap-md pb-6 transition-opacity duration-500",
                   hasResults && "opacity-0",
                 )}
               >

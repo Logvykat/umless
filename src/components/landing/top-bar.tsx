@@ -35,7 +35,7 @@ export function TopBar({ solid = false, frosted = false, onHome }: TopBarProps) 
   return (
     <nav
       className={cn(
-        "sticky top-0 z-50 flex items-center justify-between px-12 transition-all duration-[250ms] ease-out",
+        "top-bar sticky top-0 z-50 flex items-center justify-between px-12",
         isScrolled
           ? "py-5 backdrop-blur-md border-b border-border"
           : "py-5 md:py-8 border-b border-border",

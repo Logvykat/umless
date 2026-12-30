@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import {
   CircleGauge,
   MessageSquare,
@@ -9,8 +8,10 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { useScrollReveal } from "@/hooks/useScrollReveal";
 import type { Analysis, Outcome } from "@/lib/analysis";
 import { cn } from "@/lib/utils";
+import { CountUp } from "./count-up";
 
 // The usual range for speeches and presentations, in words per minute.
 const PACE_MIN = 130;
@@ -38,6 +39,10 @@ function describePauses({ pauseCount, longestPauseSec }: Analysis) {
 
 /** The ring and its buttons pass through here on their way up. */
 const REVEAL_AFTER_MS = 450;
+/** For blocks already on screen by then; further down they appear on scroll. */
+const CARDS_AFTER_MS = REVEAL_AFTER_MS + 160;
+const REST_AFTER_MS = CARDS_AFTER_MS + 240;
+const STAGGER_MS = 80;
 
 const MIN_SEC = 5 * 60;
 const MAX_SEC = 7 * 60;
@@ -82,26 +87,28 @@ export function Results({
   seconds: number;
 }) {
   const { title, description } = describeTake(analysis.outcome, seconds);
-  const [revealed, setRevealed] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setRevealed(true), REVEAL_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, []);
+  const { ref, isRevealed } = useScrollReveal<HTMLDivElement>({
+    immediate: true,
+    delay: REVEAL_AFTER_MS,
+  });
 
   return (
-    <section className={cn("mx-auto w-full max-w-[1100px]", revealed && "is-revealed")}>
-      <div className="mx-auto mb-12 max-w-[640px] text-center">
+    <section className="mx-auto w-full max-w-[1100px]">
+      <div
+        ref={ref}
+        className={cn("mx-auto mb-12 max-w-[640px] text-center", isRevealed && "is-revealed")}
+      >
         <h2
           className="font-display text-page-title font-semibold tracking-[-1.5px] text-balance"
           data-reveal-child
-          data-stagger-index="1"
+          data-stagger-index="0"
         >
           {title}
         </h2>
         <p
           className="mt-3 text-paragraph-large text-balance text-foreground/80"
           data-reveal-child
-          data-stagger-index="2"
+          data-stagger-index="1"
         >
           {description}
         </p>
@@ -122,26 +129,35 @@ function IconBubble({ icon: Icon }: { icon: LucideIcon }) {
 function Findings({ analysis }: { analysis: Analysis }) {
   const { fillers, wordsPerMinute, pauseCount } = analysis;
   const total = fillers.reduce((sum, { count }) => sum + count, 0);
+  const { ref: pillsRef, isRevealed: pillsRevealed } = useScrollReveal<HTMLUListElement>({
+    threshold: 0.2,
+    delay: REST_AFTER_MS,
+  });
+  // Watches the heading only: a share of a long transcript may never fit on a phone.
+  const { ref: heardRef, isRevealed: heardRevealed } = useScrollReveal<HTMLHeadingElement>({
+    threshold: 0.2,
+    delay: REST_AFTER_MS,
+  });
 
   return (
     <>
       <div className="mb-8 grid grid-cols-1 gap-8 md:grid-cols-3">
         <MetricCard
-          index={3}
+          index={0}
           icon={CircleGauge}
           value={wordsPerMinute}
           label={`${plural(wordsPerMinute, "word")} a minute`}
           description={describePace(wordsPerMinute)}
         />
         <MetricCard
-          index={4}
+          index={1}
           icon={MessageSquare}
           value={total}
           label={`filler ${plural(total, "word")}`}
           description={describeFillers(analysis, total)}
         />
         <MetricCard
-          index={5}
+          index={2}
           icon={PauseCircle}
           value={pauseCount}
           label={plural(pauseCount, "pause")}
@@ -151,10 +167,12 @@ function Findings({ analysis }: { analysis: Analysis }) {
 
       {total > 0 && (
         <ul
+          ref={pillsRef}
           aria-label="Filler words, most frequent first"
-          className="mb-8 flex flex-wrap justify-center gap-md"
-          data-reveal-child
-          data-stagger-index="6"
+          className={cn(
+            "reveal-unit mb-8 flex flex-wrap justify-center gap-md",
+            pillsRevealed && "is-revealed",
+          )}
         >
           {fillers.map(({ label, count }) => (
             <li key={label}>
@@ -167,11 +185,18 @@ function Findings({ analysis }: { analysis: Analysis }) {
         </ul>
       )}
 
-      <div className="pt-16" data-reveal-child data-stagger-index="7">
-        <h3 className="mb-8 text-center font-display text-heading-2 font-semibold tracking-[-1px]">
+      <div className={cn("pt-16", heardRevealed && "is-revealed")}>
+        <h3
+          ref={heardRef}
+          className="mb-8 text-center font-display text-heading-2 font-semibold tracking-[-1px]"
+          data-reveal-child
+          data-stagger-index="0"
+        >
           What we heard
         </h3>
-        <Transcript analysis={analysis} />
+        <div data-reveal-child data-stagger-index="1">
+          <Transcript analysis={analysis} />
+        </div>
       </div>
     </>
   );
@@ -190,12 +215,29 @@ function MetricCard({
   label: string;
   description: string;
 }) {
+  // Each card watches itself, so on a phone its number runs when it scrolls into view.
+  const { ref, isRevealed } = useScrollReveal<HTMLDivElement>({
+    threshold: 0.2,
+    delay: CARDS_AFTER_MS,
+  });
+  const staggerMs = index * STAGGER_MS;
+
   return (
-    <Card variant="feature" data-reveal-child data-stagger-index={index}>
+    <Card
+      ref={ref}
+      variant="feature"
+      className={cn("reveal-unit", isRevealed && "is-revealed")}
+      style={{ animationDelay: `${staggerMs}ms` }}
+    >
       <IconBubble icon={icon} />
       <div className="flex flex-col gap-4">
         <h3 className="flex flex-col gap-1 font-display font-semibold tracking-[-1px]">
-          <span className="text-metric tabular-nums">{value}</span>
+          <CountUp
+            className="text-metric tabular-nums"
+            value={value}
+            run={isRevealed}
+            delayMs={staggerMs}
+          />
           <span className="text-heading-4 tracking-normal">{label}</span>
         </h3>
         <p className="text-paragraph-large text-foreground/80">{description}</p>
