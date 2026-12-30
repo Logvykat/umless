@@ -93,7 +93,7 @@ function CopyLink({ copyRef }: { copyRef: React.Ref<HTMLButtonElement> }) {
         <Button
           ref={copyRef}
           size="2xl"
-          className="hover-ring-primary px-4 sm:w-40"
+          className="px-4 sm:w-40"
           onClick={copy}
         >
           {result === "copied" && <Check />}

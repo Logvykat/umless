@@ -294,8 +294,6 @@
   --on-dark-link:             var(--brand-neutrals-200);
   --on-dark-link-hover:       var(--alpha-white-100);
 
-  --hover-ring-primary:       rgba(38, 38, 38, 0.12);
-  --hover-ring-secondary:     rgba(229, 229, 229, 0.5);
 }
 
 /* ─── DARK THEME ──────────────────────────────────────────────────────── */
@@ -331,7 +329,7 @@
 
   --foreground-alt:       var(--brand-neutrals-300);
   --ghost-hover:          var(--alpha-white-10);
-  --primary-hover:        var(--brand-neutrals-300);
+  --primary-hover:        var(--alpha-white-100); /* tuned: brighter, as if closer to the light */
   --secondary-hover:      var(--brand-neutrals-900);
 
   --page-surface:         var(--brand-neutrals-950);
@@ -341,16 +339,14 @@
   --dot-pattern-dark-bg:  var(--alpha-white-5);
   --timer-track:          var(--alpha-white-15);
 
-  /* Not in Figma yet. The footer mirrors light mode: lighter than the page, with dark
-     dots. Near-white was tried and outshone everything above it. */
+  /* Not in Figma yet. The footer is lighter than the page. Its wordmark is light too, to
+     sit with the links; dark dots mirrored light mode but looked heavy. */
   --copy:                 var(--brand-neutrals-400);
   --icon-bubble:          var(--brand-neutrals-800);
   --banner-grain:         0.3; /* the dark page around it swallows some of the texture */
   --footer-bg:            var(--brand-neutrals-700);
   --footer-border:        var(--footer-bg);
-  --wordmark-dot:         var(--alpha-black-70);
-  --hover-ring-primary:   var(--alpha-white-15);
-  --hover-ring-secondary: var(--alpha-white-10);
+  --wordmark-dot:         var(--alpha-white-50);
 }
 
 /* ─── MOBILE TYPOGRAPHY ───────────────────────────────────────────────── */
@@ -780,23 +776,18 @@ body:has(.control-group.is-hidden) .top-bar {
     display: none;
   }
 
-  /* Reusable hover/active shadow rings for interactive buttons */
-  .hover-ring-primary {
-    transition: box-shadow 150ms ease-out;
+  /* The black buttons already cast a shadow, so on hover they rise from it. */
+  .hover-lift {
+    transition: background-color 200ms ease-out, box-shadow 200ms ease-out, translate 200ms ease-out;
   }
-  .hover-ring-primary:hover {
-    box-shadow: 0 10px 15px -3px var(--alpha-black-15), 0 4px 6px -4px var(--alpha-black-15), 0 0 0 4px var(--hover-ring-primary);
+  .hover-lift:hover {
+    background-color: var(--primary-hover);
+    box-shadow: 0 16px 28px -8px var(--alpha-black-30), 0 6px 10px -6px var(--alpha-black-20);
+    translate: 0 -1px;
   }
-  .hover-ring-primary:active {
-    box-shadow: 0 6px 10px -3px var(--alpha-black-10), 0 2px 4px -4px var(--alpha-black-10);
-  }
-  .hover-ring-secondary {
-    transition: box-shadow 150ms ease-out;
-  }
-  .hover-ring-secondary:hover {
-    box-shadow: 0 0 0 4px var(--hover-ring-secondary);
-  }
-  .hover-ring-secondary:active {
-    box-shadow: 0 0 0 2px var(--hover-ring-secondary);
+  .hover-lift:active {
+    box-shadow: 0 4px 8px -3px var(--alpha-black-20);
+    translate: 0 1px;
+    transition-duration: 80ms;
   }
 }

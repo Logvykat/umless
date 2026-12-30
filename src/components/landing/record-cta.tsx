@@ -32,7 +32,6 @@ export function RecordCta({ onRecord, status, blockReason }: RecordCtaProps) {
     <div className="relative flex flex-col items-center">
       <Button
         size="2xl"
-        className="hover-ring-primary"
         disabled={Boolean(pendingLabel)}
         onClick={() => {
           setPressed(true);

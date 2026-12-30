@@ -365,7 +365,6 @@ export function RecordingStage({
                 <span>
                   <Button
                     size="icon-4xl"
-                    className="hover-ring-primary"
                     aria-label={!ended ? "Stop recording" : playing ? "Pause" : "Listen back"}
                     disabled={ended && !takeUrl}
                     onClick={ended ? togglePlayback : onStop}
@@ -471,7 +470,6 @@ function SideButton({
     <Button
       variant="secondary"
       size="icon-2xl"
-      className="hover-ring-secondary"
       aria-label={label}
       title={label}
       {...props}
