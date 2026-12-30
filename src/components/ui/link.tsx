@@ -10,7 +10,8 @@ const linkVariants = cva(
   {
     variants: {
       variant: {
-        default: "text-on-dark-link underline underline-offset-4 hover:text-on-dark-link-hover",
+        inline:
+          "gap-0.5 whitespace-nowrap underline decoration-current/40 underline-offset-4 hover:decoration-current",
         nav: "px-3 py-2 rounded-lg text-base font-medium text-on-dark-link hover:text-on-dark-link-hover",
       },
       disabled: {
@@ -19,7 +20,7 @@ const linkVariants = cva(
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: "inline",
       disabled: false,
     },
   }

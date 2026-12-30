@@ -27,8 +27,8 @@ function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.
             render={
               <Button
                 variant="secondary"
-                size="icon-lg"
-                className="absolute top-4 right-4 size-10 rounded-full"
+                size="icon-xl"
+                className="absolute top-4 right-4"
                 aria-label="Close"
               />
             }

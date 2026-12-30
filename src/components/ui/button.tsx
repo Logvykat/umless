@@ -27,6 +27,7 @@ const buttonVariants = cva(
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        xl: "h-10 gap-2 rounded-full px-4",
         "2xl":
           "h-14 gap-2 rounded-full px-8 py-4 font-display text-base shadow-lg data-[disabled]:shadow-none [&_svg:not([class*='size-'])]:size-4",
         icon: "size-8",
@@ -35,11 +36,16 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        "icon-xl": "size-10 rounded-full",
         "icon-2xl": "size-12 rounded-full [&_svg:not([class*='size-'])]:size-6",
         "icon-4xl":
           "size-24 rounded-full shadow-lg [&_svg:not([class*='size-'])]:size-8",
       },
     },
+    compoundVariants: [
+      // Only the black button casts a shadow.
+      { variant: "secondary", size: "2xl", className: "shadow-none" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

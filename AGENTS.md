@@ -71,6 +71,8 @@ CLAUDE.md              → @AGENTS.md (re-export, do not edit)
 AGENTS.md              This file
 ```
 
+**Shared parts:** the second copy of something is a warning, the third becomes a component. If a call site has to restyle a `ui/` component (size, shape, shadow), add a variant instead. Things that exist once (ring, voice field, hero) need no parent.
+
 **Convention:** feature-scoped components live in `src/components/<feature>/`. Reusable primitives stay in `src/components/ui/`. Don't flatten.
 
 ---

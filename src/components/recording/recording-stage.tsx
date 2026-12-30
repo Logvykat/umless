@@ -388,7 +388,7 @@ export function RecordingStage({
                 <Button size="2xl" autoFocus onClick={keepGoing}>
                   {CONFIRM_COPY[confirming].keep}
                 </Button>
-                <Button variant="secondary" size="2xl" className="shadow-none" onClick={confirm}>
+                <Button variant="secondary" size="2xl" onClick={confirm}>
                   {CONFIRM_COPY[confirming].action}
                 </Button>
               </ActionPanel>
@@ -418,7 +418,6 @@ export function RecordingStage({
                   <Button
                     variant="secondary"
                     size="2xl"
-                    className="shadow-none"
                     onClick={onRetryAnalysis}
                   >
                     Try again
@@ -439,7 +438,7 @@ export function RecordingStage({
               <Button size="2xl" disabled={busy} onClick={recordAnother}>
                 New take
               </Button>
-              <Button variant="secondary" size="2xl" className="shadow-none" onClick={onExit}>
+              <Button variant="secondary" size="2xl" onClick={onExit}>
                 Back to home
               </Button>
             </div>

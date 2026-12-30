@@ -1,8 +1,10 @@
 "use client";
 
 import { Mic } from "lucide-react";
+import { IconBubble } from "@/components/ui/icon-bubble";
 import { DotPattern } from "./dot-pattern";
 import { RecordCta, type RecordCtaProps } from "./record-cta";
+import { SectionTitle } from "./section-title";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 export function Closer(cta: RecordCtaProps) {
@@ -16,25 +18,14 @@ export function Closer(cta: RecordCtaProps) {
       <DotPattern variant="dark"/>
 
       <div className="relative z-10 flex flex-col items-center text-center max-w-[32rem] md:max-w-[40rem] mx-auto">
-        <div className="size-12 rounded-full bg-icon-bubble flex items-center justify-center shadow-sm-soft mb-8">
-          <Mic
-            className="size-6 text-foreground"
-            strokeWidth={1.5}
-            data-reveal-child
-            data-stagger-index="0"
-          />
-        </div>  
+        <IconBubble icon={Mic} className="mb-8" data-reveal-child data-stagger-index="0" />
 
-        <h2
-          className="font-display font-semibold text-[32px] leading-none tracking-[-1px] text-foreground mb-6 md:text-[48px]"
-          data-reveal-child
-          data-stagger-index="1"
-        >
+        <SectionTitle className="mb-6" data-reveal-child data-stagger-index="1">
           Ready to hear yourself?
-        </h2>
+        </SectionTitle>
 
         <p
-          className="text-base text-muted-foreground mb-8 max-w-[20rem] md:max-w-[24rem] md:text-[18px] md:leading-[27px]"
+          className="text-base text-muted-foreground mb-8 max-w-[20rem] md:max-w-[24rem] md:text-paragraph-large"
           data-reveal-child
           data-stagger-index="2"
         >

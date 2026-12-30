@@ -62,8 +62,7 @@ export function TopBar({ solid = false, frosted = false, onHome }: TopBarProps) 
       <div className="flex items-center gap-3">
         <Button
           variant="secondary"
-          size="icon-lg"
-          className="size-10 rounded-full"
+          size="icon-xl"
           aria-label="Switch between light and dark"
           onClick={toggleTheme}
         >

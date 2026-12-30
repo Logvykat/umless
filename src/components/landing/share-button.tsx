@@ -35,7 +35,7 @@ export function ShareButton() {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
-        render={<Button variant="secondary" size="lg" className="h-10 gap-2 rounded-full px-4" />}
+        render={<Button variant="secondary" size="xl" />}
       >
         <Share2 />
         Share

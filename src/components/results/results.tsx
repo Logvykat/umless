@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { IconBubble } from "@/components/ui/icon-bubble";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import type { Analysis, Outcome } from "@/lib/analysis";
 import { cn } from "@/lib/utils";
@@ -115,14 +116,6 @@ export function Results({
       </div>
       {analysis.outcome === "ok" && <Findings analysis={analysis} />}
     </section>
-  );
-}
-
-function IconBubble({ icon: Icon }: { icon: LucideIcon }) {
-  return (
-    <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-icon-bubble shadow-sm-soft">
-      <Icon className="size-6 text-foreground" strokeWidth={1.5} />
-    </div>
   );
 }
 

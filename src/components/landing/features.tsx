@@ -4,8 +4,10 @@ import { CircleGauge, Info, MessageSquare, PauseCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { IconBubble } from "@/components/ui/icon-bubble";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { SectionTitle } from "./section-title";
 
 const FEATURES: { icon: LucideIcon; title: string; description: string }[] = [
   {
@@ -40,32 +42,25 @@ export function Features() {
       className={`px-6 pb-12 bg-background${isRevealed ? " is-revealed" : ""}`}
     >
       <div className="max-w-[1100px] mx-auto">
-        <h2
-          className="font-display font-semibold text-[32px] leading-none tracking-[-1px] text-center mb-12 md:text-[48px]"
-          data-reveal-child
-          data-stagger-index="0"
-        >
+        <SectionTitle className="mb-12" data-reveal-child data-stagger-index="0">
           The honest playback
-        </h2>
+        </SectionTitle>
 
         <div className="grid grid-cols-1 gap-8 mb-8 md:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, description }, idx) => (
+          {FEATURES.map(({ icon, title, description }, idx) => (
             <Card
               key={title}
               variant="feature"
               data-reveal-child
               data-stagger-index={idx + 1}
             >
-              {/* Icon container — white rounded square, soft shadow */}
-              <div className="size-12 rounded-[40px] bg-icon-bubble flex items-center justify-center shrink-0 shadow-sm-soft">
-                <Icon className="size-6 text-foreground" strokeWidth={1.5} />
-              </div>
+              <IconBubble icon={icon} />
 
               <div className="flex flex-col gap-4">
                 <h3 className="font-display font-semibold text-[32px] leading-[36px] tracking-[-1px] text-foreground">
                   {title}
                 </h3>
-                <p className="text-[18px] leading-[27px] text-copy">
+                <p className="text-paragraph-large text-copy">
                   {description}
                 </p>
               </div>

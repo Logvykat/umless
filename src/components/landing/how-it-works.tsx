@@ -1,6 +1,7 @@
 "use client";
 
 import { useScrollReveal } from "@/hooks/useScrollReveal";
+import { SectionTitle } from "./section-title";
 
 const STEPS = [
   { n: 1, title: "Hit record", description: "One tap. No setup." },
@@ -21,13 +22,9 @@ export function HowItWorks() {
       className={`pt-12 pb-24 px-6 bg-background${isRevealed ? " is-revealed" : ""}`}
     >
       <div className="max-w-[1100px] mx-auto">
-        <h2
-          className="font-display font-semibold text-[32px] leading-none tracking-[-1px] text-center mb-12 md:text-[48px]"
-          data-reveal-child
-          data-stagger-index="0"
-        >
+        <SectionTitle className="mb-12" data-reveal-child data-stagger-index="0">
           How it works
-        </h2>
+        </SectionTitle>
 
         <div className="flex flex-col divide-y divide-border">
           {STEPS.map(({ n, title, description }, idx) => (
