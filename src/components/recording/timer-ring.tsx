@@ -46,7 +46,7 @@ export function TimerRing({ getElapsedMs, getPlayedMs, compact = false }: TimerR
 
     const resize = () => {
       const size = Math.round(canvas.clientWidth * window.devicePixelRatio);
-      if (canvas.width === size) return;
+      if (canvas.width === size && canvas.height === size) return;
       canvas.width = size;
       canvas.height = size;
       lastPainted = -1;

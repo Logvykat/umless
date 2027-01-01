@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIdle } from "@/hooks/useIdle";
-import { useScan } from "@/hooks/useScan";
 import type { AnalysisState } from "@/hooks/useSpeechAnalysis";
 import type { Stopwatch } from "@/hooks/useStopwatch";
 import { saveRecording } from "@/lib/save-recording";
@@ -28,11 +27,12 @@ import { BottomBlur } from "@/components/landing/bottom-blur";
 import { Footer } from "@/components/landing/footer";
 import { RingPlayback } from "@/components/results/ring-playback";
 import { Results } from "@/components/results/results";
+import { AnalysisProgress } from "./analysis-progress";
 import { TimerRing } from "./timer-ring";
 import { VoiceField } from "./voice-field";
 
 const CONTROLS_IDLE_MS = 4000;
-const FINISH_MS = 750; // lets the ring run to the end of the take first
+const FINISH_MS = 750; // lets the progress line fill up first
 const MOVE_MS = 900;
 /** The stop button becomes the play button, so a double click must not start playback. */
 const DOUBLE_CLICK_MS = 500;
@@ -52,9 +52,8 @@ const CONFIRM_COPY: Record<PendingAction, { prompt: string; keep: string; action
 
 function describeAnalysis(state: AnalysisState, hasAudio: boolean) {
   if (!hasAudio) return "Nothing was recorded this time.";
-  if (state.status === "loading") return "Warming up the speech model…";
   if (state.status === "failed") return "The analysis didn't work this time.";
-  return "Listening back to your take…";
+  return "Analysing your speech";
 }
 
 export interface RecordingStageHandle {
@@ -67,8 +66,6 @@ interface RecordingStageProps {
   stopwatch: Stopwatch;
   /** Live mic loudness, 0–1. */
   getVoiceLevel: () => number;
-  /** The finished take's loudness, replayed while it is being analysed. */
-  getReplayLevel: () => number;
   /** The finished take's loudness at a share (0–1) of its length. */
   getTakeLevel: (share: number) => number;
   /** Object URL of the finished take, if there is audio to play. */
@@ -92,7 +89,6 @@ export function RecordingStage({
   ref,
   stopwatch,
   getVoiceLevel,
-  getReplayLevel,
   getTakeLevel,
   takeUrl,
   ended,
@@ -125,13 +121,6 @@ export function RecordingStage({
   const [saving, setSaving] = useState(false);
   const [savedUrl, setSavedUrl] = useState<string | null>(null);
 
-  // While Umless listens, the ring shows how far into the take it has got.
-  const getScan = useScan(analysis);
-  const getDisplayMs = useCallback(
-    () => getElapsedMs() * (ended ? getScan() : 1),
-    [getElapsedMs, getScan, ended],
-  );
-
   // A detached audio element keeps playing, so silence it on the way out.
   useEffect(() => {
     const audio = audioRef.current;
@@ -154,7 +143,7 @@ export function RecordingStage({
     stageRef.current?.focus({ preventScroll: true });
   }, [ended]);
 
-  // The ring finishes its lap, then moves up with its controls to make room.
+  // The progress line fills up, then the ring moves up with its controls to make room.
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [swapped, setSwapped] = useState(false);
   const controlsRef = useRef<HTMLDivElement>(null);
@@ -315,8 +304,8 @@ export function RecordingStage({
       >
         <div className={cn("stage-dots absolute inset-x-0 top-0", results && "is-fading")}>
           <VoiceField
-            getLevel={!ended ? getVoiceLevel : playing ? getPlaybackLevel : getReplayLevel}
-            active={live || playing || waiting}
+            getLevel={ended ? getPlaybackLevel : getVoiceLevel}
+            active={live || playing}
             originRef={ringRef}
           />
         </div>
@@ -324,7 +313,7 @@ export function RecordingStage({
         <div className={results ? "results-hero" : "stage-screen"}>
           <div ref={ringRef} className="recording-stage-ring relative">
             <TimerRing
-              getElapsedMs={getDisplayMs}
+              getElapsedMs={getElapsedMs}
               getPlayedMs={canPlay ? getPlayedMs : undefined}
               compact={ended}
             />
@@ -398,22 +387,17 @@ export function RecordingStage({
             {ended && !results && !confirming && (
               <div
                 className={cn(
-                  "control-group absolute top-30 flex flex-col items-center gap-md pb-6 transition-opacity duration-500",
+                  "control-group absolute top-36 flex flex-col items-center gap-md pb-6 [@media(max-height:700px)]:top-27 transition-opacity duration-500",
                   hasResults && "opacity-0",
                 )}
               >
                 <p
                   role="status"
-                  className="stage-note text-center text-paragraph-regular text-muted-foreground"
+                  className="stage-note text-center text-paragraph-regular font-medium text-foreground"
                 >
                   {describeAnalysis(analysis, takeUrl !== null)}
-                  {analysis.status === "loading" && (
-                    <span aria-hidden className="tabular-nums">
-                      {" "}
-                      {Math.round(analysis.progress * 100)}%
-                    </span>
-                  )}
                 </p>
+                {(waiting || hasResults) && <AnalysisProgress state={analysis} />}
                 {analysis.status === "failed" && (
                   <Button
                     variant="secondary"

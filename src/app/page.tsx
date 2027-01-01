@@ -162,7 +162,6 @@ export default function Home() {
       {view !== "landing" && (
         <RecordingStage
           ref={stageRef}
-          getReplayLevel={speech.getReplayLevel}
           getTakeLevel={speech.getTakeLevel}
           stopwatch={stopwatch}
           getVoiceLevel={micLevel.getLevel}

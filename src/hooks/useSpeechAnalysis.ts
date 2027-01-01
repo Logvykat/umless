@@ -16,8 +16,6 @@ export type AnalysisState =
   | { status: "done"; analysis: Analysis }
   | { status: "failed" };
 
-const REPLAY_STEP_MS = 90;
-
 export function useSpeechAnalysis() {
   const [state, setState] = useState<AnalysisState>({ status: "idle" });
   const workerRef = useRef<Worker | null>(null);
@@ -112,13 +110,6 @@ export function useSpeechAnalysis() {
     [send]
   );
 
-  /** The take's own loudness, replayed fast: what the voice dots show while Umless listens. */
-  const getReplayLevel = useCallback(() => {
-    const waveform = waveformRef.current;
-    if (waveform.length === 0) return 0;
-    return waveform[Math.floor(performance.now() / REPLAY_STEP_MS) % waveform.length];
-  }, []);
-
   /** The take's loudness at a point in it. Both the share and the result are 0-1. */
   const getTakeLevel = useCallback((share: number) => {
     const waveform = waveformRef.current;
@@ -148,7 +139,7 @@ export function useSpeechAnalysis() {
   );
 
   return useMemo(
-    () => ({ state, prepare, analyse, retry, reset, getReplayLevel, getTakeLevel }),
-    [state, prepare, analyse, retry, reset, getReplayLevel, getTakeLevel]
+    () => ({ state, prepare, analyse, retry, reset, getTakeLevel }),
+    [state, prepare, analyse, retry, reset, getTakeLevel]
   );
 }
